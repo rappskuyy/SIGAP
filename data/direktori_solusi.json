@@ -1,0 +1,582 @@
+{
+ "dicek": "10 Des 2026",
+ "nasional": [
+  {
+   "dimensi": "ekonomi",
+   "layanan": "Cek Bansos Kemensos",
+   "fungsi": "Cek apakah warga terdaftar penerima bansos (PKH, BPNT, dll.) pakai NIK",
+   "link": "https://cekbansos.kemensos.go.id",
+   "kontak": "",
+   "status": "aktif",
+   "catatan": "Ketik alamat langsung, jangan dari link di pesan berantai",
+   "id": "cek-bansos"
+  },
+  {
+   "dimensi": "ekonomi",
+   "layanan": "Command Center Kemensos (usul/sanggah bansos)",
+   "fungsi": "Usulkan diri jadi penerima atau sanggah penerima yang tidak layak",
+   "link": "",
+   "kontak": "171 (sebagian sumber menulis 021-171)",
+   "status": "perlu konfirmasi",
+   "catatan": "Nomor dari pemberitaan, cek ulang di kemensos.go.id",
+   "id": "kemensos-171"
+  },
+  {
+   "dimensi": "ekonomi",
+   "layanan": "Kementerian Sosial",
+   "fungsi": "Informasi program bansos dan kanal pengaduan resmi",
+   "link": "https://kemensos.go.id",
+   "kontak": "",
+   "status": "aktif (menolak cek otomatis)",
+   "catatan": "Buka manual di browser",
+   "id": "kemensos"
+  },
+  {
+   "dimensi": "pendidikan",
+   "layanan": "Program Indonesia Pintar (PIP)",
+   "fungsi": "Cek status penerima bantuan PIP untuk siswa SD sampai SMA/SMK (NISN + NIK)",
+   "link": "https://pip.kemendikdasmen.go.id",
+   "kontak": "",
+   "status": "aktif",
+   "catatan": "Domain lama kemdikbud.go.id sudah tidak dipakai",
+   "id": "pip"
+  },
+  {
+   "dimensi": "pendidikan",
+   "layanan": "KIP Kuliah (Kemdiktisaintek)",
+   "fungsi": "Daftar dan cek beasiswa kuliah untuk keluarga kurang mampu",
+   "link": "https://kip-kuliah.kemdiktisaintek.go.id",
+   "kontak": "",
+   "status": "aktif",
+   "catatan": "Pendaftaran akun 2026 dibuka 3 Feb sampai 31 Okt 2026 menurut pemberitaan",
+   "id": "kip-kuliah"
+  },
+  {
+   "dimensi": "pendidikan",
+   "layanan": "KIP Kuliah Kemenag",
+   "fungsi": "KIP Kuliah untuk perguruan tinggi keagamaan (PTKN)",
+   "link": "https://kip-kuliah.kemenag.go.id",
+   "kontak": "",
+   "status": "aktif",
+   "catatan": "",
+   "id": "kip-kuliah-kemenag"
+  },
+  {
+   "dimensi": "kesehatan",
+   "layanan": "BPJS Kesehatan",
+   "fungsi": "Daftar JKN, termasuk peserta PBI (iuran ditanggung pemerintah)",
+   "link": "https://www.bpjs-kesehatan.go.id",
+   "kontak": "Care Center 165",
+   "status": "aktif",
+   "catatan": "Status PBI diusulkan lewat Dinas Sosial setempat",
+   "id": "bpjs-kesehatan"
+  },
+  {
+   "dimensi": "kesehatan",
+   "layanan": "HALO Kemenkes",
+   "fungsi": "Informasi dan pengaduan layanan kesehatan",
+   "link": "https://kemkes.go.id",
+   "kontak": "1500567; WhatsApp 0811-1050-0567",
+   "status": "aktif",
+   "catatan": "Jam layanan berbeda antar-sumber",
+   "id": "halo-kemenkes"
+  },
+  {
+   "dimensi": "rumah",
+   "layanan": "Kementerian PKP: Bedah Rumah (eks BSPS)",
+   "fungsi": "Bantuan renovasi rumah tidak layak huni; usulan lewat pemda/dinas perkim",
+   "link": "https://pkp.go.id",
+   "kontak": "Pengaduan: BENAR-PKP (menu di pkp.go.id)",
+   "status": "aktif",
+   "catatan": "BSPS berganti nama jadi Bedah Rumah (Permen PKP 6/2026); pendaftaran mandiri baru dikaji untuk 2027",
+   "id": "bedah-rumah-pkp"
+  },
+  {
+   "dimensi": "kerja",
+   "layanan": "Karirhub Kemnaker",
+   "fungsi": "Portal lowongan kerja resmi pemerintah, bisa difilter per lokasi",
+   "link": "https://karirhub.kemnaker.go.id",
+   "kontak": "",
+   "status": "aktif",
+   "catatan": "Sekitar 81 ribu lowongan aktif per Sep 2026 menurut Kemnaker",
+   "id": "karirhub"
+  },
+  {
+   "dimensi": "kerja",
+   "layanan": "SkillHub Kemnaker",
+   "fungsi": "Pelatihan vokasi gratis (Pelatihan Vokasi Nasional) bersertifikat",
+   "link": "https://skillhub.kemnaker.go.id",
+   "kontak": "",
+   "status": "aktif",
+   "catatan": "Dibuka per batch; waspada situs palsu (mis. skillhub.kemnakerri.com)",
+   "id": "skillhub"
+  },
+  {
+   "dimensi": "kerja",
+   "layanan": "MagangHub Kemnaker",
+   "fungsi": "Program magang nasional untuk lulusan baru",
+   "link": "https://maganghub.kemnaker.go.id",
+   "kontak": "",
+   "status": "aktif",
+   "catatan": "",
+   "id": "maganghub"
+  },
+  {
+   "dimensi": "kerja",
+   "layanan": "SIAPkerja",
+   "fungsi": "Akun tunggal untuk semua layanan Kemnaker (Karirhub, SkillHub, MagangHub)",
+   "link": "https://siapkerja.kemnaker.go.id",
+   "kontak": "",
+   "status": "aktif",
+   "catatan": "",
+   "id": "siapkerja"
+  },
+  {
+   "dimensi": "umum",
+   "layanan": "SP4N-LAPOR!",
+   "fungsi": "Kanal pengaduan pelayanan publik nasional, diteruskan ke instansi terkait",
+   "link": "https://www.lapor.go.id",
+   "kontak": "SMS 1708",
+   "status": "aktif",
+   "catatan": "Dukungan operator SMS perlu dicek ulang",
+   "id": "lapor"
+  },
+  {
+   "dimensi": "umum",
+   "layanan": "Ombudsman RI",
+   "fungsi": "Laporkan maladministrasi pelayanan publik",
+   "link": "https://ombudsman.go.id",
+   "kontak": "",
+   "status": "aktif",
+   "catatan": "",
+   "id": "ombudsman"
+  }
+ ],
+ "dinasMenurutDimensi": {
+  "ekonomi": "dinsos",
+  "pendidikan": "disdik",
+  "kesehatan": "dinkes",
+  "rumah": "perkim",
+  "kerja": "naker"
+ },
+ "provinsi": [
+  {
+   "kode": "ACE",
+   "nama": "Aceh",
+   "portal": "https://acehprov.go.id",
+   "naker": null,
+   "dinsos": "https://dinsos.acehprov.go.id",
+   "dinkes": "https://dinkes.acehprov.go.id",
+   "disdik": "https://disdik.acehprov.go.id",
+   "perkim": "https://perkim.acehprov.go.id",
+   "catatan": null
+  },
+  {
+   "kode": "SUT",
+   "nama": "Sumatera Utara",
+   "portal": "https://sumutprov.go.id",
+   "naker": null,
+   "dinsos": "https://dinsos.sumutprov.go.id",
+   "dinkes": "https://dinkes.sumutprov.go.id",
+   "disdik": "https://disdik.sumutprov.go.id",
+   "perkim": "https://disperkim.sumutprov.go.id",
+   "catatan": null
+  },
+  {
+   "kode": "SUB",
+   "nama": "Sumatera Barat",
+   "portal": "https://sumbarprov.go.id",
+   "naker": "https://nakertrans.sumbarprov.go.id",
+   "dinsos": "https://dinsos.sumbarprov.go.id",
+   "dinkes": "https://dinkes.sumbarprov.go.id",
+   "disdik": "https://disdik.sumbarprov.go.id",
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "RIA",
+   "nama": "Riau",
+   "portal": "https://www.riau.go.id",
+   "naker": "https://disnakertrans.riau.go.id",
+   "dinsos": "https://dinsos.riau.go.id",
+   "dinkes": "https://dinkes.riau.go.id",
+   "disdik": "https://disdik.riau.go.id",
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "JAM",
+   "nama": "Jambi",
+   "portal": "https://jambiprov.go.id",
+   "naker": null,
+   "dinsos": null,
+   "dinkes": "https://dinkes.jambiprov.go.id",
+   "disdik": "https://disdik.jambiprov.go.id",
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "SUS",
+   "nama": "Sumatera Selatan",
+   "portal": "https://sumselprov.go.id",
+   "naker": "https://disnakertrans.sumselprov.go.id",
+   "dinsos": "https://dinsos.sumselprov.go.id",
+   "dinkes": "https://dinkes.sumselprov.go.id",
+   "disdik": null,
+   "perkim": "https://disperkim.sumselprov.go.id",
+   "catatan": null
+  },
+  {
+   "kode": "BKL",
+   "nama": "Bengkulu",
+   "portal": "https://bengkuluprov.go.id",
+   "naker": "https://nakertrans.bengkuluprov.go.id",
+   "dinsos": "https://dinsos.bengkuluprov.go.id",
+   "dinkes": "https://dinkes.bengkuluprov.go.id",
+   "disdik": "https://dikbud.bengkuluprov.go.id",
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "LPG",
+   "nama": "Lampung",
+   "portal": "https://lampungprov.go.id",
+   "naker": "https://disnaker.lampungprov.go.id",
+   "dinsos": "https://dinsos.lampungprov.go.id",
+   "dinkes": "https://dinkes.lampungprov.go.id",
+   "disdik": "https://disdikbud.lampungprov.go.id",
+   "perkim": "https://disperkim.lampungprov.go.id",
+   "catatan": "Situs pemprov ini menolak pengecekan otomatis (HTTP 403); link sudah ada di DNS, buka manual untuk memastikan."
+  },
+  {
+   "kode": "BBL",
+   "nama": "Kep. Bangka Belitung",
+   "portal": "https://babelprov.go.id",
+   "naker": "https://disnaker.babelprov.go.id",
+   "dinsos": null,
+   "dinkes": "https://dinkes.babelprov.go.id",
+   "disdik": null,
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "KRI",
+   "nama": "Kepulauan Riau",
+   "portal": "https://kepriprov.go.id",
+   "naker": "https://disnakertrans.kepriprov.go.id",
+   "dinsos": "https://dinsos.kepriprov.go.id",
+   "dinkes": "https://dinkes.kepriprov.go.id",
+   "disdik": null,
+   "perkim": "https://disperkim.kepriprov.go.id",
+   "catatan": null
+  },
+  {
+   "kode": "DKI",
+   "nama": "DKI Jakarta",
+   "portal": "https://www.jakarta.go.id",
+   "naker": null,
+   "dinsos": "https://dinsos.jakarta.go.id",
+   "dinkes": "https://dinkes.jakarta.go.id",
+   "disdik": "https://disdik.jakarta.go.id",
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "JBR",
+   "nama": "Jawa Barat",
+   "portal": "https://jabarprov.go.id",
+   "naker": "https://disnakertrans.jabarprov.go.id",
+   "dinsos": "https://dinsos.jabarprov.go.id",
+   "dinkes": null,
+   "disdik": "https://disdik.jabarprov.go.id",
+   "perkim": "https://disperkim.jabarprov.go.id",
+   "catatan": "Situs pemprov ini menolak pengecekan otomatis (HTTP 403); link sudah ada di DNS, buka manual untuk memastikan."
+  },
+  {
+   "kode": "JTG",
+   "nama": "Jawa Tengah",
+   "portal": "https://jatengprov.go.id",
+   "naker": "https://disnakertrans.jatengprov.go.id",
+   "dinsos": "https://dinsos.jatengprov.go.id",
+   "dinkes": "https://dinkes.jatengprov.go.id",
+   "disdik": null,
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "DIY",
+   "nama": "DI Yogyakarta",
+   "portal": "https://jogjaprov.go.id",
+   "naker": "https://nakertrans.jogjaprov.go.id",
+   "dinsos": "https://dinsos.jogjaprov.go.id",
+   "dinkes": "https://dinkes.jogjaprov.go.id",
+   "disdik": null,
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "JTM",
+   "nama": "Jawa Timur",
+   "portal": "https://jatimprov.go.id",
+   "naker": "https://disnakertrans.jatimprov.go.id",
+   "dinsos": "https://dinsos.jatimprov.go.id",
+   "dinkes": "https://dinkes.jatimprov.go.id",
+   "disdik": null,
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "BTN",
+   "nama": "Banten",
+   "portal": "https://bantenprov.go.id",
+   "naker": "https://disnakertrans.bantenprov.go.id",
+   "dinsos": "https://dinsos.bantenprov.go.id",
+   "dinkes": "https://dinkes.bantenprov.go.id",
+   "disdik": null,
+   "perkim": "https://perkim.bantenprov.go.id",
+   "catatan": null
+  },
+  {
+   "kode": "BAL",
+   "nama": "Bali",
+   "portal": "https://baliprov.go.id",
+   "naker": null,
+   "dinsos": null,
+   "dinkes": null,
+   "disdik": null,
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "NTB",
+   "nama": "Nusa Tenggara Barat",
+   "portal": "https://ntbprov.go.id",
+   "naker": "https://disnakertrans.ntbprov.go.id",
+   "dinsos": null,
+   "dinkes": null,
+   "disdik": null,
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "NTT",
+   "nama": "Nusa Tenggara Timur",
+   "portal": "https://nttprov.go.id",
+   "naker": null,
+   "dinsos": "https://dinsos.nttprov.go.id",
+   "dinkes": null,
+   "disdik": null,
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "KBR",
+   "nama": "Kalimantan Barat",
+   "portal": "https://kalbarprov.go.id",
+   "naker": "https://disnakertrans.kalbarprov.go.id",
+   "dinsos": "https://dinsos.kalbarprov.go.id",
+   "dinkes": "https://dinkes.kalbarprov.go.id",
+   "disdik": "https://dikbud.kalbarprov.go.id",
+   "perkim": "https://perkim.kalbarprov.go.id",
+   "catatan": null
+  },
+  {
+   "kode": "KTG",
+   "nama": "Kalimantan Tengah",
+   "portal": "https://kalteng.go.id",
+   "naker": null,
+   "dinsos": "https://dinsos.kalteng.go.id",
+   "dinkes": "https://dinkes.kalteng.go.id",
+   "disdik": "https://disdik.kalteng.go.id",
+   "perkim": "https://disperkimtan.kalteng.go.id",
+   "catatan": null
+  },
+  {
+   "kode": "KSL",
+   "nama": "Kalimantan Selatan",
+   "portal": "https://kalselprov.go.id",
+   "naker": "https://disnakertrans.kalselprov.go.id",
+   "dinsos": "https://dinsos.kalselprov.go.id",
+   "dinkes": "https://dinkes.kalselprov.go.id",
+   "disdik": "https://disdikbud.kalselprov.go.id",
+   "perkim": "https://disperkim.kalselprov.go.id",
+   "catatan": "Situs pemprov ini menolak pengecekan otomatis (HTTP 403); link sudah ada di DNS, buka manual untuk memastikan."
+  },
+  {
+   "kode": "KTM",
+   "nama": "Kalimantan Timur",
+   "portal": "https://kaltimprov.go.id",
+   "naker": "https://disnakertrans.kaltimprov.go.id",
+   "dinsos": "https://dinsos.kaltimprov.go.id",
+   "dinkes": "https://dinkes.kaltimprov.go.id",
+   "disdik": null,
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "KTR",
+   "nama": "Kalimantan Utara",
+   "portal": "https://kaltaraprov.go.id",
+   "naker": "https://disnakertrans.kaltaraprov.go.id",
+   "dinsos": "https://dinsos.kaltaraprov.go.id",
+   "dinkes": "https://dinkes.kaltaraprov.go.id",
+   "disdik": "https://disdikbud.kaltaraprov.go.id",
+   "perkim": "https://perkim.kaltaraprov.go.id",
+   "catatan": "Situs Disdikbud sedang maintenance saat dicek."
+  },
+  {
+   "kode": "SLU",
+   "nama": "Sulawesi Utara",
+   "portal": "https://sulutprov.go.id",
+   "naker": null,
+   "dinsos": null,
+   "dinkes": null,
+   "disdik": null,
+   "perkim": "https://disperkimtan.sulutprov.go.id",
+   "catatan": null
+  },
+  {
+   "kode": "STG",
+   "nama": "Sulawesi Tengah",
+   "portal": "https://sultengprov.go.id",
+   "naker": "https://disnakertrans.sultengprov.go.id",
+   "dinsos": "https://dinsos.sultengprov.go.id",
+   "dinkes": null,
+   "disdik": "https://disdik.sultengprov.go.id",
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "SLS",
+   "nama": "Sulawesi Selatan",
+   "portal": "https://sulselprov.go.id",
+   "naker": "https://disnakertrans.sulselprov.go.id",
+   "dinsos": null,
+   "dinkes": null,
+   "disdik": "https://disdik.sulselprov.go.id",
+   "perkim": null,
+   "catatan": "Situs Dinsos tidak menampilkan halaman (hanya direktori kosong), tidak dicantumkan."
+  },
+  {
+   "kode": "SRA",
+   "nama": "Sulawesi Tenggara",
+   "portal": "https://sultraprov.go.id",
+   "naker": null,
+   "dinsos": null,
+   "dinkes": null,
+   "disdik": null,
+   "perkim": null,
+   "catatan": "Portal pemprov terdaftar di DNS tetapi tidak merespons saat dicek; buka manual."
+  },
+  {
+   "kode": "GOR",
+   "nama": "Gorontalo",
+   "portal": "https://gorontaloprov.go.id",
+   "naker": "https://nakertrans.gorontaloprov.go.id",
+   "dinsos": "https://dinsos.gorontaloprov.go.id",
+   "dinkes": "https://dinkes.gorontaloprov.go.id",
+   "disdik": "https://dikbud.gorontaloprov.go.id",
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "SBR",
+   "nama": "Sulawesi Barat",
+   "portal": "https://sulbarprov.go.id",
+   "naker": "https://transnaker.sulbarprov.go.id",
+   "dinsos": "https://dinsosp3apmd.sulbarprov.go.id",
+   "dinkes": "https://dkppkb.sulbarprov.go.id",
+   "disdik": "https://dikbud.sulbarprov.go.id",
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "MAL",
+   "nama": "Maluku",
+   "portal": "https://malukuprov.go.id",
+   "naker": null,
+   "dinsos": "https://dinsos.malukuprov.go.id",
+   "dinkes": "https://dinkes.malukuprov.go.id",
+   "disdik": "https://disdikbud.malukuprov.go.id",
+   "perkim": null,
+   "catatan": "Situs Dinkes sedang maintenance saat dicek."
+  },
+  {
+   "kode": "MUT",
+   "nama": "Maluku Utara",
+   "portal": "https://malutprov.go.id",
+   "naker": "https://disnakertrans.malutprov.go.id",
+   "dinsos": null,
+   "dinkes": null,
+   "disdik": "https://disdikbud.malutprov.go.id",
+   "perkim": "https://disperkim.malutprov.go.id",
+   "catatan": "Situs pemprov ini menolak pengecekan otomatis (HTTP 403); link sudah ada di DNS, buka manual untuk memastikan."
+  },
+  {
+   "kode": "PPA",
+   "nama": "Papua",
+   "portal": "https://papua.go.id",
+   "naker": null,
+   "dinsos": null,
+   "dinkes": "https://dinkes.papua.go.id",
+   "disdik": "https://disdik.papua.go.id",
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "PBR",
+   "nama": "Papua Barat",
+   "portal": "https://papuabaratprov.go.id",
+   "naker": null,
+   "dinsos": "https://dinsos.papuabaratprov.go.id",
+   "dinkes": "https://dinkes.papuabaratprov.go.id",
+   "disdik": "https://disdik.papuabaratprov.go.id",
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "PSL",
+   "nama": "Papua Selatan",
+   "portal": "https://papuaselatan.go.id",
+   "naker": null,
+   "dinsos": null,
+   "dinkes": "https://dinkes.papuaselatan.go.id",
+   "disdik": null,
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "PTG",
+   "nama": "Papua Tengah",
+   "portal": "https://papuatengahprov.go.id",
+   "naker": null,
+   "dinsos": null,
+   "dinkes": null,
+   "disdik": null,
+   "perkim": null,
+   "catatan": null
+  },
+  {
+   "kode": "PPG",
+   "nama": "Papua Pegunungan",
+   "portal": "https://papuapegunungan.go.id",
+   "naker": null,
+   "dinsos": null,
+   "dinkes": "https://dinkes.papuapegunungan.go.id",
+   "disdik": null,
+   "perkim": null,
+   "catatan": "Situs Dinkes mengembalikan redirect; buka manual."
+  },
+  {
+   "kode": "PBD",
+   "nama": "Papua Barat Daya",
+   "portal": "https://papuabaratdayaprov.go.id",
+   "naker": null,
+   "dinsos": null,
+   "dinkes": "https://dinkes.papuabaratdayaprov.go.id",
+   "disdik": "https://disdikbud.papuabaratdayaprov.go.id",
+   "perkim": null,
+   "catatan": null
+  }
+ ]
+}

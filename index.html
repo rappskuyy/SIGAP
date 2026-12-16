@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SIGAP · Prioritas Kesejahteraan Indonesia</title>
+<meta name="claude:search" content="Dashboard satu layar prioritas kesejahteraan 38 provinsi dan 514 kabupaten/kota Indonesia dari data BPS 2026. Peta besar di tengah dengan kartu ringkas di kiri-kanan; detail wilayah, ranking, insight, solusi program pemerintah, asisten AI Gemini melalui KoboiLLM, dan lapor warga. Gaya portal big data kota, nuansa hijau alam.">
+<meta name="description" content="Dashboard prioritas kesejahteraan multidimensi 38 provinsi dan 514 kabupaten/kota Indonesia dari data resmi BPS 2026, lengkap dengan solusi, asisten AI, dan lapor warga.">
+<meta name="theme-color" content="#1B3A28">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="data/peta_provinsi.json" as="fetch" crossorigin>
+<link rel="preload" href="data/indikator_provinsi.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#beranda" aria-label="Beranda SIGAP">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><path d="m9.3 10 1.9 1.9 3.6-3.7"/></svg></span>
+    <span class="brand-txt"><b>SIGAP</b><span>Prioritas Kesejahteraan Indonesia</span></span>
+  </a>
+  <nav class="nav" id="nav" aria-label="Navigasi utama">
+    <button type="button" data-view="beranda" aria-current="page"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1Z"/></svg><span>Beranda</span></button>
+    <button type="button" data-view="dashboard"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z"/><path d="M9 4v13M15 6.5v13"/></svg><span>Peta</span></button>
+    <button type="button" data-view="detail"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5"/></svg><span>Detail</span></button>
+    <button type="button" data-view="ranking"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V13M12 20V5M19 20v-9"/></svg><span>Ranking</span></button>
+    <button type="button" data-view="solusi"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/></svg><span>Solusi</span></button>
+    <button type="button" data-view="asisten" class="nav-ai"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6Z"/><path d="M18.5 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7Z"/></svg><span>Asisten AI</span></button>
+    <button type="button" data-view="lapor"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10H4Z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg><span>Lapor</span></button>
+    <button type="button" data-view="metodologi"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg><span>Tentang Data</span></button>
+  </nav>
+  <div class="top-tools">
+    <button class="icon-btn mk-toggle" type="button" id="mkToggle" aria-pressed="true" aria-label="Matikan maskot" title="Matikan maskot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 7 0 0 1 16 0v2a8 7 0 0 1-16 0Z"/><circle cx="9" cy="11" r="1" fill="currentColor"/><circle cx="15" cy="11" r="1" fill="currentColor"/><path d="M9.5 15c1.5 1 3.5 1 5 0"/><path class="mk-slash" d="M3 3l18 18"/></svg></button>
+    <button class="icon-btn" type="button" id="openBobot" aria-label="Atur bobot indeks" aria-expanded="false" aria-controls="bobot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+    <button class="icon-btn" type="button" data-view="lapor" aria-label="Suara warga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="dot" id="suaraBadge" hidden>0</span></button>
+    <button class="icon-btn menu-btn" type="button" id="menuBtn" aria-label="Buka menu" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ============ BERANDA (landing) ============ -->
+  <section class="view landing" id="view-beranda" aria-labelledby="t-hero">
+
+    <div class="hero">
+      <img class="hero-foto" src="assets/foto/jatiluwih.webp" srcset="assets/foto/jatiluwih-960.webp 960w, assets/foto/jatiluwih.webp 1920w" sizes="100vw" alt="Sawah terasering Jatiluwih, Tabanan, Bali" width="1920" height="1152" fetchpriority="high" decoding="async">
+      <div class="hero-shade" aria-hidden="true"></div>
+      <img class="hero-mk mk-sapa" src="assets/maskot/sapa.webp" alt="" width="273" height="300">
+      <img class="hero-mk mk-bendera" src="assets/maskot/bendera.webp" alt="" width="220" height="300" loading="lazy">
+      <p class="hero-kredit">Foto: Jatiluwih, Tabanan, Bali · Jorge Franganillo, <a href="https://commons.wikimedia.org/wiki/File:Bali-_Jatiluwih_rice_terraces_-_50281829296.jpg" target="_blank" rel="noopener">CC BY 2.0</a></p>
+
+      <div class="hero-copy">
+        <p class="eyebrow">Data resmi BPS · 38 provinsi · 514 kab/kota</p>
+        <h1 id="t-hero">SIGAP<span class="hero-kp">Sistem Informasi Gambaran Prioritas Kesejahteraan Indonesia</span></h1>
+        <p class="hero-sub">Lihat wilayah mana yang paling perlu dibantu, kenapa, dan program apa yang bisa dipakai warganya.</p>
+        <form class="hero-search" id="heroSearch" role="search">
+          <input class="input" id="heroQ" list="mkPlaces" placeholder="Cari provinsi atau kab/kota, misalnya Kota Kupang" aria-label="Cari wilayah" autocomplete="off">
+          <button type="submit" aria-label="Cari"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+        </form>
+        <p class="hero-msg" id="heroMsg" role="status"></p>
+      </div>
+    </div>
+
+    <div class="l-wrap">
+      <!-- Kabar data -->
+      <div class="kabar">
+        <div class="kabar-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><b>Kabar Data</b></div>
+        <div class="kabar-list" id="kabarList"></div>
+        <div class="kabar-nav"><button type="button" class="round-btn" id="kabarPrev" aria-label="Kabar sebelumnya">‹</button><button type="button" class="round-btn" id="kabarNext" aria-label="Kabar berikutnya">›</button></div>
+      </div>
+
+      <!-- Wilayah prioritas -->
+      <div class="l-sec">
+        <p class="l-eyebrow">Dari data, untuk warga</p>
+        <h2 class="l-title">Wilayah yang paling<br>perlu perhatian</h2>
+        <div class="l-toggle" id="lvToggle" role="group" aria-label="Tingkat wilayah">
+          <button type="button" data-lv="prov" aria-pressed="true">Provinsi</button>
+          <button type="button" data-lv="kab" aria-pressed="false">Kab/Kota</button>
+        </div>
+        <div class="l-tabs" id="pulauTabs" role="tablist" aria-label="Pilih pulau"></div>
+      </div>
+      <div class="carousel">
+        <button type="button" class="car-btn prev" id="carPrev" aria-label="Geser ke kiri">‹</button>
+        <div class="car-track" id="carTrack"></div>
+        <button type="button" class="car-btn next" id="carNext" aria-label="Geser ke kanan">›</button>
+      </div>
+      <div class="l-more"><button type="button" class="pill-btn" data-view="ranking">Lihat semua peringkat ›</button></div>
+    </div>
+
+    <!-- Peta sekilas -->
+    <div class="sekilas">
+      <img class="sekilas-foto" src="assets/foto/padar-960.webp" srcset="assets/foto/padar-960.webp 960w, assets/foto/padar.webp 1920w" sizes="100vw" alt="" width="1920" height="1275" loading="lazy" decoding="async">
+      <div class="sekilas-shade" aria-hidden="true"></div>
+      <p class="hero-kredit">Foto: Pulau Padar, NTT · Jakub Hałun, <a href="https://commons.wikimedia.org/wiki/File:Padar_Island,_Komodo_National_Park,_Indonesia,_20250822_0927_2650.jpg" target="_blank" rel="noopener">CC BY 4.0</a></p>
+      <div class="l-wrap">
+        <div class="l-sec">
+          <p class="l-eyebrow">SIGAP · Prioritas Kesejahteraan</p>
+          <h2 class="l-title">Indonesia, <span>sekilas</span></h2>
+          <div class="l-chips" id="sekilasLens" role="group" aria-label="Pilih dimensi"></div>
+        </div>
+        <div class="sekilas-card">
+          <img class="sk-mk sk-1" src="assets/maskot/peta.webp" alt="" width="236" height="300" loading="lazy">
+          <img class="sk-mk sk-2" src="assets/maskot/jempol.webp" alt="" width="216" height="300" loading="lazy">
+          <div class="sekilas-map" id="sekilasMap"><p class="muted">Memuat peta…</p></div>
+          <div class="sekilas-side"><h3>Paling perlu perhatian</h3><ol class="sekilas-list" id="sekilasList"></ol></div>
+          <div class="sekilas-foot">
+            <span class="muted" id="sekilasNote"></span>
+            <button type="button" class="btn" data-view="dashboard">Buka peta interaktif ›</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Jalan keluar -->
+    <div class="l-wrap bantu">
+      <div class="bantu-h">
+        <p class="l-eyebrow">Dari masalah ke solusi</p>
+        <h2 class="l-title sm">Cari bantuan</h2>
+        <div class="bantu-nav"><button type="button" class="round-btn" id="bantuPrev" aria-label="Sebelumnya">‹</button><span id="bantuCount">1 / 7</span><button type="button" class="round-btn" id="bantuNext" aria-label="Berikutnya">›</button></div>
+      </div>
+      <div class="bantu-track" id="bantuTrack"></div>
+    </div>
+
+    <div class="l-penutup">
+      <img src="assets/foto/waerebo-960.webp" srcset="assets/foto/waerebo-960.webp 960w, assets/foto/waerebo.webp 1920w" sizes="100vw" alt="" width="1920" height="1282" loading="lazy" decoding="async">
+      <p class="hero-kredit">Foto: Kampung Wae Rebo, NTT · Jakub Hałun, <a href="https://commons.wikimedia.org/wiki/File:Wae_Rebo_village,_Flores_Island,_Indonesia,_20250824_0615_2948.jpg" target="_blank" rel="noopener">CC BY 4.0</a></p>
+      <div class="l-penutup-isi">
+        <h2>Data untuk Indonesia yang lebih sejahtera</h2>
+        <p>Lihat wilayahmu di peta, bandingkan dengan provinsi lain, lalu temukan program bantuan resminya.</p>
+        <div class="l-penutup-cta"><button type="button" class="btn" data-view="dashboard">Buka peta interaktif ›</button><button type="button" class="btn ghost-light" data-view="lapor">Lapor masalah di daerahmu</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view screen" id="view-dashboard" aria-label="Peta prioritas">
+    <div class="map-area">
+      <div class="map-title">
+        <div class="kicker">Indonesia, data BPS 2026</div>
+        <h1>Prioritas <br>Kesejahteraan</h1>
+        <div class="level-row">
+          <div class="seg" id="levelSeg" role="group" aria-label="Tingkat wilayah peta">
+            <button type="button" data-level="prov" aria-pressed="true">Provinsi</button>
+            <button type="button" data-level="kab" aria-pressed="false">Kab/Kota</button>
+          </div>
+          <span class="muted" id="levelNote" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="lens" role="group" aria-label="Warnai peta menurut" id="lens"></div>
+      <div class="map-wrap" id="mapWrap">
+        <div class="map-loading" id="mapLoading">Memuat peta…</div>
+        <div class="tooltip" id="mapTip" role="status"></div>
+      </div>
+      <div class="map-foot">
+        <label class="sr-only" for="fPulau">Filter wilayah</label>
+        <select class="filter-pill" id="fPulau"></select>
+        <div class="legend" id="mapLegend" aria-label="Legenda peta"></div>
+        <div class="zoom-pill">
+          <button type="button" id="zoomIn" aria-label="Perbesar peta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+          <button type="button" id="zoomOut" aria-label="Perkecil peta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+          <button type="button" id="zoomReset" aria-label="Kembalikan tampilan peta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="col col-left">
+      <article class="card" id="selCard" aria-live="polite"></article>
+      <article class="card">
+        <div class="card-h"><h2>Kemiskinan Nasional</h2><span class="when">BPS · Maret 2026</span></div>
+        <div class="headline"><div class="big num">8,07<small>%</small></div><div class="muted">22,93 juta jiwa di bawah garis kemiskinan (Rp669.235/bulan)</div></div>
+        <div class="tiles">
+          <div class="tile bad"><div class="n num" id="kpiBad">–</div><div class="l">provinsi di atas angka nasional</div></div>
+          <div class="tile ok"><div class="n num" id="kpiOk">–</div><div class="l">provinsi di bawah angka nasional</div></div>
+        </div>
+      </article>
+    </div>
+
+    <div class="col col-right">
+      <article class="card">
+        <div class="card-h"><h2>Indeks Prioritas</h2><span class="when">0–100</span></div>
+        <div class="gauge" id="gauge"></div>
+      </article>
+      <article class="card">
+        <div class="card-h"><h2 id="kabTitle">Kab/Kota</h2><button class="link" type="button" data-view="ranking">Semua ›</button></div>
+        <ol class="rank-list scroll-y" id="kabList"></ol>
+      </article>
+      <article class="card">
+        <div class="card-h"><h2>Bidang Terlemah per Provinsi</h2><span class="when" id="donutWhen"></span></div>
+        <div class="donut-wrap" id="donut"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ================= DETAIL ================= -->
+  <section class="view screen" id="view-detail" aria-labelledby="detName">
+    <div class="page-bar">
+      <h1><span id="detName">–</span> <span class="badge" id="detBadge"></span></h1>
+      <div class="tools"><label class="sr-only" for="fDetProv">Pilih provinsi</label><select class="filter-pill" id="fDetProv"></select></div>
+      <p id="detSub"></p>
+    </div>
+    <article class="card scroll-y" id="detDim"></article>
+    <article class="card scroll-y" id="detInd"></article>
+    <article class="card" id="detKab"></article>
+  </section>
+
+  <!-- ================= RANKING ================= -->
+  <section class="view screen" id="view-ranking" aria-labelledby="t-rank">
+    <div class="page-bar">
+      <h1 id="t-rank">Ranking <span class="badge" id="rankCount"></span></h1>
+      <div class="tools">
+        <div class="seg" id="rankSeg" role="group" aria-label="Tingkat wilayah">
+          <button type="button" data-rank="prov" aria-pressed="true">Provinsi</button>
+          <button type="button" data-rank="kab" aria-pressed="false">Kab/Kota</button>
+        </div>
+        <label class="sr-only" for="fPulau2">Filter wilayah</label><select class="filter-pill" id="fPulau2"></select>
+        <label class="sr-only" for="fRankProv">Pilih provinsi</label><select class="filter-pill" id="fRankProv" hidden></select>
+        <span id="rankSearchWrap" hidden><label class="sr-only" for="rankSearch">Cari kab/kota</label><input class="search-pill" id="rankSearch" type="search" placeholder="Cari kab/kota…" autocomplete="off"></span>
+      </div>
+    </div>
+    <article class="card scroll-y table-card"><table class="t" id="rankTable"></table></article>
+    <article class="card">
+      <div class="tabs small" role="tablist" id="insTabs">
+        <button class="tab" role="tab" type="button" data-ins="insight" aria-selected="true">Insight</button>
+        <button class="tab" role="tab" type="button" data-ins="rek" aria-selected="false">Rekomendasi</button>
+      </div>
+      <div class="scroll-y" id="insBody"></div>
+    </article>
+  </section>
+
+  <!-- ================= SOLUSI ================= -->
+  <section class="view screen" id="view-solusi" aria-labelledby="t-sol">
+    <div class="page-bar">
+      <h1 id="t-sol">Solusi untuk <span id="solProvName">–</span></h1>
+      <div class="tools"><label class="sr-only" for="fSolProv">Pilih provinsi</label><select class="filter-pill" id="fSolProv"></select></div>
+      <div class="tabs" role="tablist" aria-label="Dimensi" id="dimTabs"></div>
+    </div>
+    <article class="card scroll-y" id="solWhy"></article>
+    <article class="card">
+      <div class="tabs small" role="tablist" id="solTabs">
+        <button class="tab" role="tab" type="button" data-sol="program" aria-selected="true">Program bantuan</button>
+        <button class="tab" role="tab" type="button" data-sol="cara" aria-selected="false">Cara daftar</button>
+        <button class="tab" role="tab" type="button" data-sol="kontak" aria-selected="false">Hubungi pemerintah</button>
+      </div>
+      <div class="scroll-y" id="solBody"></div>
+    </article>
+  </section>
+
+  <!-- ================= ASISTEN ================= -->
+  <section class="view screen" id="view-asisten" aria-labelledby="t-ai">
+    <div class="page-bar ai-page-bar">
+      <div class="ai-heading">
+        <span class="ai-heading-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16Z"/></svg></span>
+        <div><p class="ai-kicker">Asisten digital SIGAP</p><h1 id="t-ai">Temukan bantuan yang tepat</h1></div>
+        <span class="badge">Gemini</span>
+      </div>
+      <p>Ceritakan situasimu dengan nyaman. Asisten membantu menemukan layanan resmi dan langkah awal yang relevan.</p>
+    </div>
+    <article class="card scroll-y ai-form-card">
+      <div class="ai-card-title"><span class="ai-step">01</span><div><h2>Ceritakan kebutuhanmu</h2><p>Semakin jelas ceritanya, semakin relevan saran yang bisa diberikan.</p></div></div>
+      <form id="aiForm" novalidate>
+        <div class="field"><label for="aiProv">Provinsi kamu</label><select class="input" id="aiProv"><option value="">Tidak disebutkan</option></select></div>
+        <div class="field">
+          <label for="aiText">Apa yang sedang kamu hadapi?</label>
+          <textarea class="input" id="aiText" maxlength="800" placeholder="Contoh: Saya lulusan SMK, sudah 6 bulan menganggur, ingin ikut pelatihan kerja gratis."></textarea>
+          <div class="field-foot"><span class="hint">Jangan tulis NIK, nomor HP, atau alamat lengkap.</span><span class="count"><span id="aiCount">0</span>/800</span></div>
+        </div>
+        <div class="ai-suggestions"><span class="ai-suggestions-label">Pilih contoh untuk mulai</span><div class="chips-row" aria-label="Contoh pertanyaan">
+          <button class="chip-btn" type="button" data-contoh="Saya lulusan SMK, sudah 6 bulan menganggur, ingin ikut pelatihan kerja gratis.">Cari kerja</button>
+          <button class="chip-btn" type="button" data-contoh="Anak saya mau masuk SMA tapi kami tidak mampu bayar biaya sekolah.">Biaya sekolah</button>
+          <button class="chip-btn" type="button" data-contoh="Saya tidak punya BPJS dan tidak mampu bayar iuran, padahal sering sakit.">Berobat</button>
+          <button class="chip-btn" type="button" data-contoh="Atap rumah kami bocor dan dindingnya retak, tidak ada biaya perbaikan.">Rumah rusak</button>
+        </div></div>
+        <button class="btn ai-submit" type="submit" id="aiBtn"><span>Cari bantuan</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        <p class="ai-privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Ceritamu diproses untuk membuat rekomendasi dan tidak disimpan.</p>
+      </form>
+    </article>
+    <article class="card scroll-y ai-result-card" aria-live="polite">
+      <div class="ai-card-title"><span class="ai-step">02</span><div><h2>Rekomendasi untukmu</h2><p>Program dan kontak resmi yang bisa kamu cek.</p></div><span class="ai-provider">KoboiLLM · Gemini</span></div>
+      <div id="aiOut">
+        <div class="ai-empty"><span class="ai-empty-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5 28 17l12 4-12 4-4 12-4-12-12-4 12-4 4-12Z"/><path d="m38 31 2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></svg></span><h3>Saran bantuan akan muncul di sini</h3><p>Tulis ceritamu, lalu pilih <b>Cari bantuan</b>. Kami akan mencocokkan kebutuhanmu dengan layanan resmi.</p></div>
+        <div class="ai-disclaimer"><b>Perlu diingat</b><span>Jawaban AI bisa keliru. Pastikan kembali syarat dan informasi terbaru di situs resmi. Untuk keadaan darurat, segera hubungi <b>112</b>.</span></div>
+      </div>
+    </article>
+  </section>
+
+  <!-- ================= LAPOR ================= -->
+  <section class="view screen" id="view-lapor" aria-labelledby="t-lapor">
+    <div class="page-bar">
+      <h1 id="t-lapor">Lapor Warga <span class="badge">Anonim</span></h1>
+      <p>Ceritakan masalah kesejahteraan di daerahmu. AI menyaring spam dan menyamarkan data pribadi. Laporan tidak otomatis diteruskan ke pemerintah.</p>
+    </div>
+    <article class="card scroll-y">
+      <form id="lpForm" novalidate>
+        <div class="field-2">
+          <div class="field"><label for="lpProv">Provinsi *</label><select class="input" id="lpProv" required><option value="">Pilih provinsi</option></select></div>
+          <div class="field"><label for="lpKab">Kab/kota</label><select class="input" id="lpKab"><option value="">Pilih provinsi dulu</option></select></div>
+        </div>
+        <div class="field">
+          <label for="lpText">Apa yang terjadi? *</label>
+          <textarea class="input" id="lpText" maxlength="1500" required placeholder="Contoh: Di desa kami banyak anak lulus SMP tidak lanjut sekolah karena SMA terdekat jauh."></textarea>
+          <div class="field-foot"><span class="hint">Jangan sebut nama orang, NIK, atau nomor HP.</span><span class="count"><span id="lpCount">0</span>/1500</span></div>
+        </div>
+        <button class="btn" type="submit" id="lpBtn">Kirim laporan</button>
+      </form>
+      <div id="lpOut" aria-live="polite"></div>
+    </article>
+    <article class="card" id="suara">
+      <div class="card-h"><h2>Suara Warga</h2><span class="when">belum diverifikasi</span></div>
+      <div class="scroll-y" id="suaraList"><p class="muted">Memuat laporan…</p></div>
+    </article>
+  </section>
+
+  <!-- ================= TENTANG DATA ================= -->
+  <section class="view screen" id="view-metodologi" aria-labelledby="t-met">
+    <div class="page-bar">
+      <h1 id="t-met">Tentang Data</h1>
+      <div class="tabs" role="tablist" id="docTabs">
+        <button class="tab" role="tab" type="button" data-doc="dataset" aria-selected="true">Dataset</button>
+        <button class="tab" role="tab" type="button" data-doc="metode" aria-selected="false">Cara hitung</button>
+        <button class="tab" role="tab" type="button" data-doc="ai" aria-selected="false">Penggunaan AI</button>
+        <button class="tab" role="tab" type="button" data-doc="sumber" aria-selected="false">Sumber &amp; lisensi</button>
+      </div>
+    </div>
+    <article class="card facts-card">
+      <div class="fact"><b class="num">38</b><span>provinsi</span></div>
+      <div class="fact"><b class="num">514</b><span>kab/kota</span></div>
+      <div class="fact"><b class="num">16</b><span>indikator</span></div>
+      <div class="fact"><b class="num">6</b><span>publikasi BPS</span></div>
+      <p class="muted">Data resmi Badan Pusat Statistik, Maret 2026 (imunisasi 2025). Tidak ada data karangan.</p>
+      <div class="dl">
+        <button class="btn sm" type="button" data-export>Unduh Excel (semua data)</button>
+        <p class="dl-note">Berisi peringkat provinsi dan kab/kota (indeks, skor per dimensi, semua indikator), direktori layanan, dan keterangan sumber.</p>
+        <span class="dl-raw">CSV siap Excel (pemisah titik koma, desimal koma): <a href="data/indikator_provinsi.csv" download>provinsi.csv</a> · <a href="data/indikator_kabkota.csv" download>kabkota.csv</a></span>
+        <span class="dl-raw">Untuk program (Python/R): <a href="data/indikator_provinsi.json" download>provinsi.json</a> · <a href="data/indikator_kabkota.json" download>kabkota.json</a> · <a href="data/direktori_solusi.json" download>direktori.json</a></span>
+      </div>
+    </article>
+    <article class="card scroll-y doc">
+      <div class="doc-pane" data-pane="dataset" id="docData"></div>
+      <div class="doc-pane" data-pane="metode" hidden>
+        <ol class="steps big">
+          <li><b>Normalisasi:</b> tiap indikator diubah ke skala 0–100 (min-max, antar-38 provinsi atau antar-514 kab/kota). Arah dibalik bila perlu, jadi <b>100 = paling tertinggal</b>.</li>
+          <li><b>Skor dimensi</b> = rata-rata indikator dalam dimensi itu. Nilai NA dilewati.</li>
+          <li><b>Indeks</b> = rata-rata tertimbang skor dimensi. Bawaan sama rata; bisa diubah lewat tombol bobot di kanan atas.</li>
+          <li><b>Kategori provinsi</b> menurut peringkat: 1–10 Sangat tinggi, 11–19 Tinggi, 20–29 Sedang, 30–38 Rendah. Kab/kota memakai kuartil.</li>
+          <li><b>Solusi</b> diarahkan ke dimensi dengan skor tertinggi.</li>
+        </ol>
+        <h3>Keterbatasan</h3>
+        <ul>
+          <li>Skor bersifat relatif antarwilayah, bukan ukuran absolut.</li>
+          <li>Indeks kab/kota memakai indikator berbeda (tanpa kesehatan), jadi tidak bisa dibandingkan langsung dengan indeks provinsi.</li>
+          <li>Indikator kerja hanya menggambarkan penduduk miskin usia 15+.</li>
+          <li>Rumah layak huni DKI Jakarta dan Bangka Belitung rendah karena banyak atap asbes (Statistik Perumahan 2026, Tabel 2.7).</li>
+        </ul>
+      </div>
+      <div class="doc-pane" data-pane="ai" hidden>
+        <table>
+          <thead><tr><th>Bagian</th><th>Alat</th><th>Peran AI</th><th>Pemeriksaan</th></tr></thead>
+          <tbody>
+            <tr><td>Kode website &amp; API</td><td>Claude (Claude Code)</td><td>Membantu menulis kode dan menyalin angka dari PDF BPS</td><td>Angka dicek ulang ke tabel PDF</td></tr>
+            <tr><td>Direktori layanan</td><td>Claude</td><td>Membantu mencari link resmi</td><td>Tiap link dibuka manual</td></tr>
+            <tr><td>Asisten Solusi Warga</td><td>Gemini melalui KoboiLLM</td><td>Memilih layanan dari direktori</td><td>Link dari direktori, bukan buatan AI</td></tr>
+            <tr><td>Lapor Warga</td><td>Gemini melalui KoboiLLM</td><td>Menyaring spam, menyamarkan data pribadi</td><td>Moderasi manual sebelum tampil</td></tr>
+            <tr><td>Maskot komodo</td><td>AI pembuat gambar</td><td>Membuat gambar maskot dari ide dan arahan tim</td><td>Dipilih tim; tiap pose dipotong dan dirapikan, ilustrasi bukan data</td></tr>
+            <tr><td>Potong pose &amp; animasi maskot</td><td>Claude (Claude Code)</td><td>Membantu menulis skrip pemotong gambar dan kode animasi</td><td>Hasil tiap pose dicek tim</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:8px">AI tidak dipakai untuk membuat data. Gambar maskot hanya ilustrasi, bukan data.</p>
+      </div>
+      <div class="doc-pane" data-pane="sumber" hidden>
+        <h3>Data</h3>
+        <p>Badan Pusat Statistik: Data dan Informasi Kemiskinan Kabupaten/Kota 2026, Statistik Pendidikan 2026, Statistik Kesejahteraan Rakyat 2026, Statistik Perumahan 2026, Profil Statistik Kesehatan 2025, dan publikasi pendukung. Tabel tiap indikator tercantum di tab Dataset.</p>
+        <h3>Peta</h3>
+        <p>Batas provinsi: “Indonesia GeoJSON &amp; TopoJSON Maps (38 Provinces)” oleh denyherianto, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+        <p>Batas kab/kota: <a href="https://github.com/cahyadsn/wilayah_boundaries" target="_blank" rel="noopener">cahyadsn/wilayah_boundaries</a> (MIT), sesuai Kepmendagri No 300.2.2-2430 Tahun 2025.</p>
+        <p>Keduanya diubah: diproyeksikan ke path SVG dan disederhanakan supaya ringan (<code>tools/bangun_peta.py</code>), jadi garis pantai dan pulau sangat kecil tidak sepresisi aslinya.</p>
+        <h3>Foto</h3>
+        <p>Latar Beranda: “Bali: Jatiluwih rice terraces” oleh Jorge Franganillo, via <a href="https://commons.wikimedia.org/wiki/File:Bali-_Jatiluwih_rice_terraces_-_50281829296.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, lisensi <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a>.</p>
+        <p>Latar “Indonesia, sekilas”: “Padar Island, Komodo National Park” oleh Jakub Hałun, via <a href="https://commons.wikimedia.org/wiki/File:Padar_Island,_Komodo_National_Park,_Indonesia,_20250822_0927_2650.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, lisensi <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+        <p>Panel “Cari bantuan”: “Keindahan Danau Toba dari Tongging” oleh Jaya93, via <a href="https://commons.wikimedia.org/wiki/File:Keindahan_Danau_Toba_dari_Tongging.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, lisensi <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>
+        <p>Latar penutup: “Wae Rebo village, Flores Island” oleh Jakub Hałun, via <a href="https://commons.wikimedia.org/wiki/File:Wae_Rebo_village,_Flores_Island,_Indonesia,_20250824_0615_2948.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>, lisensi <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+        <p>Semua foto diperkecil, diubah ke WebP, dan diberi lapisan gelap agar teks terbaca. Versi foto Danau Toba di situs ini berlisensi sama, CC BY-SA 4.0.</p>
+        <h3>Maskot</h3>
+        <p>Maskot komodo berbaju batik dibuat dengan AI pembuat gambar berdasarkan ide dan arahan tim (lihat tab Penggunaan AI). Gambarnya dipotong per pose dan latarnya dibuat transparan (<code>assets/maskot/</code>).</p>
+      </div>
+    </article>
+  </section>
+</main>
+
+<aside class="drawer card" id="bobot" aria-label="Bobot indeks">
+  <div class="card-h"><h2>Bobot Indeks</h2><span class="when" id="bobotBadge">Seimbang</span><button class="link" type="button" id="closeBobot">Tutup ✕</button></div>
+  <p class="muted" style="margin:0 0 8px">Geser untuk mengubah seberapa penting tiap dimensi. Peta dan ranking langsung berubah.</p>
+  <div id="weights"></div>
+  <button class="btn soft block" type="button" id="wReset">Kembalikan seimbang</button>
+</aside>
+
+<div class="maskot" id="maskot" data-state="hidden">
+  <button class="maskot-btn" type="button" aria-label="Maskot pemandu: buka menu bantuan">
+    <img src="assets/maskot/sapa.webp" alt="" width="273" height="300" decoding="async" fetchpriority="low">
+  </button>
+  <div class="maskot-bubble">
+    <p><span class="maskot-typed" aria-hidden="true"></span><span class="sr-only maskot-live" role="status" aria-live="polite"></span></p>
+    <div class="maskot-extra"></div>
+    <button class="maskot-x" type="button" aria-label="Tutup tips">✕</button>
+  </div>
+</div>
+
+<footer class="foot">
+  <span>Data: BPS 2025–2026</span>
+  <span>Darurat? Hubungi <b>112</b></span>
+  <span>AI &amp; Coding Dashboard Challenge 2026</span>
+</footer>
+<script src="assets/app.js" type="module"></script>
+</body>
+</html>
