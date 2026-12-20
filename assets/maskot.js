@@ -32,7 +32,7 @@ let pose = "sapa", mode = "hidden", target = null, pos = { x: 12, y: innerHeight
 let hideTimer = 0, typeTimer = 0, hovering = false, sleeping = false, away = false; // away = halaman ini tanpa maskot
 // Maskot bisa dimatikan pengguna; pilihan disimpan di perangkat ini.
 const OFF_KEY = "maskot-off";
-let off = false;
+let off = false, curView = "", docked = false;
 try { off = localStorage.getItem(OFF_KEY) === "1"; } catch {}
 let cfg = { actions: [], places: [], find: () => null };
 let tourSteps = [], tourIdx = 0, viewSteps = [];
@@ -178,6 +178,7 @@ function rehomeSoon(ms = 260) {
   rehomeT = setTimeout(() => {
     if (off || away || mode !== "home" || bubble.classList.contains("show")) return;
     if (hovering || moveAnim) return rehomeSoon(400); // tunggu sampai berhenti jalan / kursor pergi
+    if (docked || dockSpot()) { goHome(true, true); return; }
     // pindah hanya kalau tempat sekarang memang menutupi sesuatu
     const w = W(), h = H(), y = innerHeight - h - 2;
     const sc = homeSc === 0 ? IDLE_SC() : MINI_SC, drop = [0, 0, PEEK, TUCK][homeSc];
@@ -186,9 +187,29 @@ function rehomeSoon(ms = 260) {
     if (Math.abs(nx - was) > 4 || wasLvl !== homeSc) { homeX = nx; goHome(true, false); }
   }, ms);
 }
+// Tempat "parkir" khusus per halaman (cfg.docks), mis. di sisi kanan kartu judul Asisten AI:
+// maskot berdiri di dalam kartu, di ruang yang kosong. Dipakai hanya bila kartunya terlihat dan tidak ada teks di sana.
+function dockSpot() {
+  const sel = cfg.docks?.[curView], el = sel && document.querySelector(sel);
+  if (!el || !visible(el)) return null;
+  const r = el.getBoundingClientRect(), w = W(), h = H(), sc = IDLE_SC();
+  if (r.height < h * sc + 8 || r.width < 560) return null;
+  const x = r.right - w * (0.5 + sc / 2) - 14, y = r.bottom - h - 2; // kaki di tepi bawah kartu, sisi kanan
+  if (y + h * (1 - sc) < topLimit() || y + h > innerHeight) return null;
+  return overlap(x, y, w, h, sc) === 0 ? { x, y } : null;
+}
 function goHome(walk = true, rehome = true) {
   mode = "home"; target = null; clearFocus();
   root.classList.add("idle");
+  const d = dockSpot();
+  docked = !!d;
+  if (d) {
+    homeSc = 0; root.classList.remove("mini", "peek", "tuck");
+    homeX = d.x; wantFlip = false;
+    place(d.x, d.y, { walk });
+    if (!walking()) faceTarget();
+    return;
+  }
   if (rehome) homeX = pickHome();
   wantFlip = homeX + W() / 2 > innerWidth / 2; // menghadap ke tengah layar
   place(homeX, innerHeight - H() - 2, { walk });
@@ -270,7 +291,17 @@ const follow = () => {
     }
   });
 };
-addEventListener("scroll", follow, { passive: true, capture: true });
+// Saat halaman digulir maskot hilang total; muncul lagi setelah guliran berhenti.
+let scrollT = 0;
+addEventListener("scroll", (e) => {
+  if (off || away || (e.target instanceof Node && root.contains(e.target))) return;
+  root.classList.add("scroll-hide");
+  clearTimeout(scrollT);
+  scrollT = setTimeout(() => {
+    follow();
+    requestAnimationFrame(() => root.classList.remove("scroll-hide"));
+  }, 240);
+}, { passive: true, capture: true });
 addEventListener("resize", follow);
 
 // ---------- pose ----------
@@ -422,6 +453,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && bubble.c
 const seen = new Set();
 /** Dipanggil tiap pindah halaman. */
 export function onView(view, p, steps, quiet = false) {
+  curView = view;
   viewSteps = steps || [];
   tourSteps = [];
   seq++;

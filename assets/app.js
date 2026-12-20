@@ -939,10 +939,9 @@ function renderSimulasi() {
     if (cur == null) return `<div class="sr na"><div class="sr-top"><span class="sr-lbl">${esc(nm)}</span><span class="sr-val muted">data tidak tersedia</span></div></div>`;
     const r = simRange(u, ind), v = SIM.vals[ind.key] ?? cur, d = dec(ind.key), un = esc(indUnit(ind));
     return `<div class="sr${SIM.vals[ind.key] != null ? " changed" : ""}" data-row="${ind.key}">
-      <div class="sr-top"><span class="sr-lbl">${esc(nm)}</span><span class="sr-val" data-val="${ind.key}">${simValTxt(ind, cur, SIM.vals[ind.key])}</span></div>
-      <div class="sr-in"><input type="range" min="${r.lo}" max="${r.hi}" step="${r.step}" value="${v}" data-sim="${ind.key}" aria-label="${esc(nm)}" style="--p:${(((v - r.lo) / (r.hi - r.lo || 1)) * 100).toFixed(1)}%">
+      <div class="sr-top"><span class="sr-lbl">${esc(nm)} <span class="sr-dir" title="${ARAH_TXT(ind)}">${ind.arah === "naik_buruk" ? "↓ baik" : "↑ baik"}</span></span><span class="sr-val" data-val="${ind.key}">${simValTxt(ind, cur, SIM.vals[ind.key])}</span></div>
+      <div class="sr-in"><span class="sr-track"><input type="range" min="${r.lo}" max="${r.hi}" step="${r.step}" value="${v}" data-sim="${ind.key}" aria-label="${esc(nm)}" style="--p:${(((v - r.lo) / (r.hi - r.lo || 1)) * 100).toFixed(1)}%"><button type="button" class="sr-med" data-simset="${ind.key}:med" style="left:${(((r.med - r.lo) / (r.hi - r.lo || 1)) * 100).toFixed(1)}%" title="Klik: samakan dengan median (${fmt(r.med, d)}${un})" aria-label="Samakan dengan median ${fmt(r.med, d)}${un}"></button></span>
         <input type="number" class="sim-num" min="${r.lo}" max="${r.hi}" step="${r.step}" value="${Number(v).toFixed(d)}" data-simnum="${ind.key}" aria-label="Nilai baru ${esc(nm)}"></div>
-      <div class="sr-bot"><span>${ARAH_TXT(ind)}</span><span class="sr-acts"><button type="button" data-simset="${ind.key}:med">median ${fmt(r.med, d)}${un}</button><button type="button" data-simset="${ind.key}:best">terbaik ${fmt(r.best, d)}${un}</button>${SIM.vals[ind.key] != null ? `<button type="button" data-simset="${ind.key}:cur">batal</button>` : ""}</span></div>
     </div>`;
   };
   const groups = u.dims.map((dm) => {
@@ -955,9 +954,8 @@ function renderSimulasi() {
     </details>`;
   }).join("");
   $("#simCtl").innerHTML = `<div class="sim-live" id="simLive" role="status"></div>
-    <div class="card-h"><h2>Ubah angka ${esc(u.x.nama)}</h2><span class="when">${u.isKab ? "kab/kota" : "provinsi"}</span></div>
-    <p class="sim-help">Geser atau ketik angka baru. Angka di kanan tiap bidang adalah skornya (0–100, makin kecil makin baik).</p>
-    <div class="sim-pre"><button type="button" class="chip-btn" data-simpre="lemah">Perbaiki bidang terlemah ke median</button>${Object.keys(SIM.vals).length ? '<button type="button" class="chip-btn" data-simpre="reset">Reset semua</button>' : ""}</div>
+    <div class="card-h"><h2>1. Ubah angka</h2><span class="when">${esc(u.x.nama)}</span></div>
+    <div class="sim-pre"><button type="button" class="chip-btn" data-simpre="lemah">Coba: bidang terlemah ke median</button>${Object.keys(SIM.vals).length ? '<button type="button" class="chip-btn" data-simpre="reset">Reset semua</button>' : ""}</div>
     <div class="sim-groups">${groups}</div>`;
   renderSimResult();
   renderSama();
@@ -988,10 +986,10 @@ function renderSimResult() {
   const stat = (t, r, cls = "") => `<div class="sim-box ${cls}"><div class="k">${t}</div><div class="v num">${fmt(r.indeks, 1)}</div><div class="r">#${r.rank} <span>dari ${r.n}</span></div>${catBadge(CATS[r.cat])}</div>`;
   const delta = !changed.length ? `<div class="sim-delta idle">Belum ada perubahan</div>`
     : `<div class="sim-delta ${diff < -0.05 ? "good" : diff > 0.05 ? "bad" : ""}"><b class="num">${diff > 0 ? "+" : ""}${fmt(diff, 1)}</b><span>poin indeks</span><b class="num">${dr === 0 ? "tetap" : (dr > 0 ? "↓ " : "↑ ") + Math.abs(dr)}</b><span>${dr === 0 ? "peringkat" : "peringkat prioritas"}</span></div>`;
-  const msg = !changed.length ? "Ubah satu angka di kiri. Hasilnya langsung muncul di sini."
+  const msg = !changed.length ? "Geser satu slider di kiri."
     : Math.abs(diff) < 0.05 ? "Indeks hampir tidak berubah. Coba ubah indikator di bidang terlemah."
-    : diff < 0 ? `${esc(u.x.nama)} jadi <b>lebih baik</b>: indeks turun ${fmt(-diff, 1)} poin${dr > 0 ? ` dan posisinya bergeser ${dr} peringkat menjauhi prioritas teratas` : ""}.`
-    : `${esc(u.x.nama)} jadi <b>lebih buruk</b>: indeks naik ${fmt(diff, 1)} poin.`;
+    : diff < 0 ? `<b>Lebih baik.</b> Indeks turun ${fmt(-diff, 1)} poin${dr > 0 ? `, peringkat prioritas #${before.rank} → #${after.rank}` : ""}.`
+    : `<b>Lebih buruk.</b> Indeks naik ${fmt(diff, 1)} poin.`;
   const bars = u.dims.map((dm) => {
     const a = before.dim[dm.key], b = after.dim[dm.key];
     if (a == null) return "";
@@ -1002,12 +1000,11 @@ function renderSimResult() {
   }).join("");
   const live = $("#simLive");
   if (live) live.innerHTML = changed.length ? `Indeks <b class="num">${fmt(before.indeks, 1)} → ${fmt(after.indeks, 1)}</b> · peringkat <b class="num">#${before.rank} → #${after.rank}</b>` : "Geser slider, hasilnya muncul di sini";
-  box.innerHTML = `<div class="card-h"><h2>Hasil simulasi</h2><span class="when">${u.isKab ? "indeks 4 bidang" : "indeks 5 bidang"}</span></div>
+  box.innerHTML = `<div class="card-h"><h2>2. Hasilnya</h2><span class="when">indeks 0–100, kecil = baik</span></div>
     <div class="sim-cmp">${stat("Sekarang", before)}${delta}${stat("Sesudah", after, changed.length ? "after" : "")}</div>
     <p class="sim-msg" role="status">${msg}</p>
-    <div class="db-head"><span>Skor per bidang</span><span>0 = terbaik · 100 = paling tertinggal</span></div>
     <div class="dbs">${bars}</div>
-    <p class="sim-note">Ini <b>hitungan ulang</b> indeks dengan rumus SIGAP, bukan ramalan hasil program. Wilayah lain dianggap tetap.${u.isKab ? " Indeks kab/kota tidak sebanding dengan indeks provinsi." : ""}</p>`;
+    <p class="sim-note">Hitungan ulang rumus SIGAP, bukan ramalan hasil program.</p>`;
 }
 
 const kemiripan = (j) => (j < 8 ? "sangat mirip" : j < 15 ? "mirip" : "cukup mirip");
@@ -1016,7 +1013,7 @@ function renderSama() {
   const dk = SIM.dim && u.dims.some((d) => d.key === SIM.dim) ? SIM.dim : u.x.lemah;
   SIM.dim = dk;
   const D = dimMeta(dk);
-  const res = similar({ items: u.items, indikator: u.indikator, dims: u.dims, weights: S.weights, target: u.target, dimKey: dk });
+  const res = similar({ items: u.items, indikator: u.indikator, dims: u.dims, weights: S.weights, target: u.target, dimKey: dk, limit: 3 });
   const tabs = u.dims.map((d) => `<button class="tab" role="tab" type="button" aria-selected="${d.key === dk}" data-simdim="${d.key}"><i style="background:${d.color}"></i>${d.label}</button>`).join("");
   const kindInds = u.indikator.filter((i) => i.dimensi === dk);
   const jenis = S.dir.dinasMenurutDimensi[dk];
@@ -1031,16 +1028,16 @@ function renderSama() {
     }).join("");
     return `<div class="sama">
       <div class="sama-h"><div><b>${esc(nm)}</b>${u.isKab ? `<small>${esc(prov.nama)}</small>` : ""}</div><span class="tag">${kemiripan(jarak)}</span></div>
-      <div class="sama-gap">Skor ${esc(D.label.toLowerCase())} <s class="num">${fmt(u.x.dim[dk], 0)}</s> → <b class="num">${fmt(item.dim[dk], 0)}</b><em>${fmt(gap, 0)} poin lebih baik</em></div>
-      <table class="sama-t"><thead><tr><th>Indikator</th><th>${esc(u.x.nama)}</th><th>${esc(nm)}</th></tr></thead><tbody>${rows}</tbody></table>
-      <div class="sama-act"><button type="button" class="btn soft sm" data-simgo="${go}">Lihat detail</button>${safeUrl(dp[jenis]) ? linkBtn(dp[jenis], `${DINAS_LABEL[jenis]} ${prov.nama}`) : linkBtn(dp.portal, `Portal ${prov.nama}`)}</div>
+      <div class="sama-gap">${esc(D.label)}: <s class="num">${fmt(u.x.dim[dk], 0)}</s> → <b class="num">${fmt(item.dim[dk], 0)}</b><em>${fmt(gap, 0)} poin lebih baik</em></div>
+      <details class="sama-more"><summary>Bandingkan angkanya</summary><table class="sama-t"><thead><tr><th>Indikator</th><th>${esc(u.x.nama)}</th><th>${esc(nm)}</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="sama-act"><button type="button" class="btn soft sm" data-simgo="${go}">Lihat detail</button>${safeUrl(dp[jenis]) ? linkBtn(dp[jenis], `${DINAS_LABEL[jenis]} ${prov.nama}`) : linkBtn(dp.portal, `Portal ${prov.nama}`)}</div></details>
     </div>`;
   };
-  box.innerHTML = `<div class="card-h"><h2>Belajar dari wilayah serupa</h2></div>
+  box.innerHTML = `<div class="card-h"><h2>3. Contoh wilayah serupa</h2></div>
     <div class="tabs small" role="tablist" aria-label="Bidang yang dibandingkan">${tabs}</div>
-    <p class="sim-help">Mirip ${esc(u.x.nama)} di bidang lain, tetapi <b>${esc(D.label.toLowerCase())}</b>-nya lebih baik minimal 5 poin. Angka hijau = lebih baik dari ${esc(u.x.nama)}.</p>
+    <p class="sim-help">Mirip ${esc(u.x.nama)}, tapi <b>${esc(D.label.toLowerCase())}</b>-nya lebih baik.</p>
     ${res.length ? res.map(card).join("") : `<p class="muted">Tidak ada wilayah serupa yang bidang ${esc(D.label.toLowerCase())}-nya jelas lebih baik. Artinya ${esc(u.x.nama)} sudah termasuk yang terbaik di antara wilayah yang mirip.</p>`}
-    <p class="sim-note">SIGAP belum punya data program tiap daerah. Tanyakan ke dinas terkait program apa yang dipakai. Kemiripan hanya dari angka BPS, bukan jaminan program yang sama akan berhasil.</p>`;
+    <p class="sim-note">Tanyakan ke dinasnya program apa yang dipakai.</p>`;
 }
 function initSimulasi() {
   const v = $("#view-simulasi");
@@ -1772,7 +1769,8 @@ async function init() {
   const onScroll = () => document.body.classList.toggle("scrolled", scrollY > 6);
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
   maskot.init({
-    views: ["beranda", "dashboard", "asisten"], // maskot hanya di Beranda, Peta, dan Asisten AI
+    views: ["dashboard", "asisten"], // maskot hanya di Peta dan Asisten AI
+    docks: { asisten: ".ai-page-bar" }, // di Asisten AI: berdiri di sisi kanan kartu judul
     places: [...S.rows.map((r) => r.nama), ...S.kabRows.map((k) => `${k.nama}, ${S.byKode[k.prov].nama}`)],
     find: maskotFind,
     actions: [

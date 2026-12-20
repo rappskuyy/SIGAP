@@ -997,3 +997,16 @@ body.scrolled .top { background: linear-gradient(180deg, rgba(234, 242, 230, .97
 @keyframes view-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .card, .btn, .chip-btn, .tab { transition: background-color .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease), box-shadow .25s var(--ease), transform .2s var(--ease); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+/* maskot hilang total saat halaman digulir */
+.maskot.scroll-hide { visibility: hidden; }
+.maskot.scroll-hide * { transition: none !important; animation-play-state: paused !important; }
+.sr-dir { font-size: 10.5px; font-weight: 600; color: #6E8A74; background: #F1F6EE; border-radius: 5px; padding: 1px 5px; margin-left: 4px; white-space: nowrap; vertical-align: 1px; }
+.sr-track { position: relative; display: block; }
+.sr-med { position: absolute; top: 50%; width: 3px; height: 14px; margin: -7px 0 0 -1.5px; padding: 0; border: 0; border-radius: 2px; background: #9AAF9F; cursor: pointer; z-index: 1; }
+.sr-med::after { content: "median"; position: absolute; top: 15px; left: 50%; transform: translateX(-50%); font-size: 9.5px; color: #8CA092; white-space: nowrap; }
+.sr { padding-bottom: 18px; }
+.sama-more summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--primary); margin-top: 4px; list-style: none; }
+.sama-more summary::-webkit-details-marker { display: none; }
+.sama-more summary::after { content: " ›"; }
+.sama-more[open] summary::after { content: " ⌄"; }
+.sama-more .sama-t { margin-top: 6px; }
