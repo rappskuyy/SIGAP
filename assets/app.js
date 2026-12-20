@@ -579,6 +579,38 @@ function sortTable(data, sort, val) {
 }
 const th = (c, sort) => `<th class="${c.num ? "n" : ""}" aria-sort="${sort.key === c.key ? (sort.dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" data-sort="${c.key}">${c.label}${sort.key === c.key ? (sort.dir > 0 ? " ▲" : " ▼") : ""}</button></th>`;
 const ibar = (v) => `<span class="ib"><i style="width:${v}%"></i></span>${fmt(v, 1)}`;
+const isPhone = () => matchMedia("(max-width: 680px)").matches;
+
+// ---------- petunjuk geser ke samping ----------
+// Elemen yang bisa digeser ke samping diberi tepi memudar di sisi yang masih ada isinya,
+// dan sekali per sesi "mengintip" sedikit ke kanan supaya orang tahu bisa digeser.
+const HS_SEL = ".tabs, .lens, .l-tabs, .table-card, .doc, .seg";
+const hsNudged = new WeakSet();
+function hsUpdate(el) {
+  const max = el.scrollWidth - el.clientWidth, can = max > 4;
+  el.classList.toggle("hs", can);
+  el.classList.toggle("hs-r", can && el.scrollLeft < max - 4);
+  el.classList.toggle("hs-l", can && el.scrollLeft > 4);
+}
+function hsAll(nudge = false) {
+  $$(HS_SEL).forEach((el) => {
+    if (!el.offsetParent) return;
+    hsUpdate(el);
+    if (nudge && el.classList.contains("hs-r") && !hsNudged.has(el) && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const r = el.getBoundingClientRect();
+      if (r.top > innerHeight || r.bottom < 0) return; // belum terlihat: tunggu sampai digulir ke sana
+      hsNudged.add(el);
+      el.scrollTo({ left: 56, behavior: "smooth" });
+      setTimeout(() => el.scrollTo({ left: 0, behavior: "smooth" }), 650);
+    }
+  });
+}
+document.addEventListener("scroll", (e) => {
+  const el = e.target;
+  if (el instanceof Element && el.matches(HS_SEL)) hsUpdate(el);
+  else if (el === document) { clearTimeout(hsAll.t); hsAll.t = setTimeout(() => hsAll(true), 250); }
+}, { passive: true, capture: true });
+addEventListener("resize", () => { clearTimeout(hsAll.t); hsAll.t = setTimeout(() => hsAll(), 200); });
 function renderRanking() {
   const kabM = S.rankMode === "kab";
   $$("#rankSeg button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.rank === S.rankMode));
@@ -588,7 +620,7 @@ function renderRanking() {
     const data = sortTable(visible(), S.sort, (r, k) => r[k]);
     $("#rankCount").textContent = `${data.length} provinsi`;
     $("#rankTable").innerHTML = `<thead><tr>${cols.map((c) => th(c, S.sort)).join("")}</tr></thead><tbody>${data.map((r) => `
-      <tr data-kode="${r.kode}" tabindex="0"><td class="n">${r.rank}</td><td><b>${esc(r.nama)}</b> ${catBadge(r.cat)}</td><td class="n">${ibar(r.indeks)}</td><td>${dimChip(r.lemah)}</td><td class="n">${fmt(r.miskin)}</td></tr>`).join("")}</tbody>`;
+      <tr data-kode="${r.kode}" tabindex="0"><td class="n c-rank">${r.rank}</td><td class="c-name"><b>${esc(r.nama)}</b> ${catBadge(r.cat)}</td><td class="n c-idx">${ibar(r.indeks)}</td><td class="c-dim">${dimChip(r.lemah)}</td><td class="n c-pov" data-m="miskin ${fmt(r.miskin)}%">${fmt(r.miskin)}</td></tr>`).join("")}</tbody>`;
   } else {
     const all = S.rankProv === "ALL", q = S.rankQuery.trim().toLowerCase();
     let list = all ? S.kabRows : kabOf(S.rankProv);
@@ -596,8 +628,10 @@ function renderRanking() {
     const cols = [{ key: "rankNas", label: "#", num: true }, { key: "nama", label: "Kab/Kota" }, ...(all ? [{ key: "prov", label: "Provinsi" }] : []), { key: "indeks", label: "Indeks (0–100)", num: true }, { key: "lemah", label: "Bidang terlemah" }, { key: "miskin", label: "Penduduk miskin (%)", num: true }];
     const data = sortTable(list, S.kabSort, (r, k) => (k === "prov" ? S.byKode[r.prov].nama : r[k]));
     $("#rankCount").textContent = `${data.length} kab/kota`;
-    $("#rankTable").innerHTML = `<thead><tr>${cols.map((c) => th(c, S.kabSort)).join("")}</tr></thead><tbody>${data.map((k) => `
-      <tr data-kab="${k.id}" tabindex="0"><td class="n">${k.rankNas}</td><td><b>${esc(k.nama)}</b></td>${all ? `<td class="muted">${esc(S.byKode[k.prov].nama)}</td>` : ""}<td class="n">${ibar(k.indeks)}</td><td>${dimChip(k.lemah)}</td><td class="n">${fmt(k.miskin)}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">Tidak ada kab/kota yang cocok.</td></tr>`}</tbody>`;
+    // HP: tampilkan bertahap supaya halaman tidak sangat panjang
+    const lim = isPhone() ? S.rankLimit || 25 : Infinity, shown = data.slice(0, lim);
+    $("#rankTable").innerHTML = `<thead><tr>${cols.map((c) => th(c, S.kabSort)).join("")}</tr></thead><tbody>${shown.map((k) => `
+      <tr data-kab="${k.id}" tabindex="0"><td class="n c-rank">${k.rankNas}</td><td class="c-name"><b>${esc(k.nama)}</b>${all ? `<small class="c-provm">${esc(S.byKode[k.prov].nama)}</small>` : ""}</td>${all ? `<td class="muted c-prov">${esc(S.byKode[k.prov].nama)}</td>` : ""}<td class="n c-idx">${ibar(k.indeks)}</td><td class="c-dim">${dimChip(k.lemah)}</td><td class="n c-pov" data-m="miskin ${fmt(k.miskin)}%">${fmt(k.miskin)}</td></tr>`).join("") || `<tr><td colspan="6" class="muted">Tidak ada kab/kota yang cocok.</td></tr>`}${data.length > shown.length ? `<tr class="more-row"><td colspan="6"><button type="button" class="btn soft" data-rankmore>Tampilkan ${Math.min(25, data.length - shown.length)} lagi <span class="muted">(${shown.length} dari ${data.length})</span></button></td></tr>` : ""}</tbody>`;
   }
   renderInsights();
 }
@@ -1240,6 +1274,28 @@ function closePalette() {
   document.body.classList.remove("sb-lock");
   $("[data-sb=palette]")._sb.reset();
 }
+// Navbar: pil hijau yang meluncur mengikuti kursor, lalu kembali ke halaman aktif.
+function initNavGlider() {
+  const nav = $("#nav"), g = document.createElement("span");
+  g.className = "nav-glider"; g.setAttribute("aria-hidden", "true");
+  nav.prepend(g);
+  const to = (b, hover) => {
+    if (!b || !b.offsetParent || matchMedia("(max-width: 980px)").matches) { g.style.opacity = 0; return; }
+    g.style.opacity = 1;
+    g.style.transform = `translateX(${b.offsetLeft}px)`;
+    g.style.width = b.offsetWidth + "px";
+    g.classList.toggle("is-hover", !!hover && b.getAttribute("aria-current") !== "page");
+  };
+  const home = () => to($("#nav button[aria-current=page]") || null);
+  nav.addEventListener("pointerover", (e) => { const b = e.target.closest("button"); if (b) to(b, true); });
+  nav.addEventListener("pointerleave", home);
+  nav.addEventListener("focusin", (e) => { const b = e.target.closest("button"); if (b) to(b, true); });
+  nav.addEventListener("focusout", home);
+  addEventListener("resize", home);
+  new MutationObserver(home).observe(nav, { subtree: true, attributes: true, attributeFilter: ["aria-current"] });
+  requestAnimationFrame(() => { g.classList.add("no-anim"); home(); requestAnimationFrame(() => g.classList.remove("no-anim")); });
+  document.fonts?.ready.then(home);
+}
 function initSearch() {
   $$("[data-sb]").forEach(sbMount);
   $("#sbOpen").onclick = openPalette;
@@ -1263,6 +1319,7 @@ function show(view, quiet = false) {
   if (!VIEWS.includes(view)) view = "beranda";
   current = view;
   $$(".view").forEach((v) => v.classList.toggle("is-active", v.id === "view-" + view));
+  setTimeout(() => hsAll(true), 700);
   $$("#nav button").forEach((b) => (b.dataset.view === view ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
   $("#nav").classList.remove("open");
   $("#menuBtn").setAttribute("aria-expanded", "false");
@@ -1680,7 +1737,7 @@ function bindUI() {
     const lv = t.closest("[data-level]");
     if (lv) { setLevel(lv.dataset.level); return; }
     const rk = t.closest("[data-rank]");
-    if (rk) { S.rankMode = rk.dataset.rank; renderRanking(); syncWeightsUI(); return; }
+    if (rk) { S.rankMode = rk.dataset.rank; S.rankLimit = 25; renderRanking(); syncWeightsUI(); return; }
     const ins = t.closest("[data-ins]");
     if (ins) { S.insTab = ins.dataset.ins; renderInsights(); return; }
     const sol = t.closest("[data-sol]");
@@ -1688,6 +1745,7 @@ function bindUI() {
     if (t.closest("[data-export]")) { exportExcel(t.closest("[data-export]")); return; }
     const doc = t.closest("[data-doc]");
     if (doc) { S.docTab = doc.dataset.doc; renderDoc(); return; }
+    if (t.closest("[data-rankmore]")) { S.rankLimit = (S.rankLimit || 25) + 25; renderRanking(); return; }
     const sb = t.closest("[data-sort]");
     if (sb) {
       const k = sb.dataset.sort, tgt = S.rankMode === "kab" ? "kabSort" : "sort";
@@ -1719,9 +1777,9 @@ function bindUI() {
   });
   $("#fPulau").onchange = (e) => setPulau(e.target.value);
   $("#fPulau2").onchange = (e) => setPulau(e.target.value);
-  $("#fRankProv").onchange = (e) => { S.rankProv = e.target.value; renderRanking(); };
+  $("#fRankProv").onchange = (e) => { S.rankProv = e.target.value; S.rankLimit = 25; renderRanking(); };
   let qT;
-  $("#rankSearch").oninput = (e) => { clearTimeout(qT); qT = setTimeout(() => { S.rankQuery = e.target.value; renderRanking(); }, 120); };
+  $("#rankSearch").oninput = (e) => { clearTimeout(qT); qT = setTimeout(() => { S.rankQuery = e.target.value; S.rankLimit = 25; renderRanking(); }, 120); };
   $("#solBody").addEventListener("change", (e) => {
     if (e.target.id !== "solKec") return;
     S.solKec = S.solKec || {};
@@ -1766,6 +1824,9 @@ async function init() {
   S.sel = S.rows[0].kode;
   fillSelects(); bindUI(); renderLens(); renderWeights();
   initAsisten(); initLapor(); initSimulasi(); initKelayakan(); initSearch();
+  // isi berubah (tab, filter): perbarui petunjuk geser
+  new MutationObserver(() => { clearTimeout(hsAll.m); hsAll.m = setTimeout(() => hsAll(), 120); }).observe($("main"), { childList: true, subtree: true });
+  initNavGlider();
   const onScroll = () => document.body.classList.toggle("scrolled", scrollY > 6);
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
   maskot.init({

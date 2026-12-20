@@ -1010,3 +1010,73 @@ body.scrolled .top { background: linear-gradient(180deg, rgba(234, 242, 230, .97
 .sama-more summary::after { content: " ›"; }
 .sama-more[open] summary::after { content: " ⌄"; }
 .sama-more .sama-t { margin-top: 6px; }
+
+/* ======================================================================
+   NAVBAR: animasi hover
+   ====================================================================== */
+.nav { position: relative; isolation: isolate; }
+.nav-glider { position: absolute; left: 0; top: 50%; height: 38px; margin-top: -19px; border-radius: var(--radius-pill); background: #E2F1DD; z-index: -1; pointer-events: none; transition: transform .38s cubic-bezier(.3, 1.3, .5, 1), width .38s cubic-bezier(.3, 1.3, .5, 1), background .25s, opacity .2s; }
+.nav-glider.is-hover { background: #E6F2E0; }
+.nav-glider.no-anim { transition: none; }
+@media (min-width: 981px) {
+  .nav button, .nav button:hover, .nav button[aria-current="page"] { background: transparent !important; }
+  .nav button { position: relative; transition: color .2s, transform .2s var(--ease); }
+  .nav button:hover { color: #1F5A30; transform: translateY(-1px); }
+  .nav button::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #5DAE5B; transform: scale(0); transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+  .nav button[aria-current="page"]::after { transform: scale(1); }
+}
+.cta { overflow: hidden; position: relative; }
+.cta::before { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .28), transparent); transform: skewX(-18deg); transition: left .6s var(--ease); }
+.cta:hover::before { left: 120%; }
+.cta svg { transition: transform .5s cubic-bezier(.3, 1.6, .5, 1); }
+.cta:hover svg { transform: rotate(90deg) scale(1.15); }
+.top .icon-btn svg, .sb-open svg { transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+.top .icon-btn:hover svg, .sb-open:hover svg { transform: scale(1.15) rotate(-8deg); }
+.top .icon-btn:active, .sb-open:active, .cta:active, .nav button:active { transform: scale(.95); }
+.brand-mark { transition: transform .4s cubic-bezier(.3, 1.6, .5, 1); }
+.brand:hover .brand-mark { transform: rotate(-10deg) scale(1.06); }
+
+/* ======================================================================
+   PETUNJUK GESER KE SAMPING (tepi memudar)
+   ====================================================================== */
+.hs { scroll-behavior: smooth; }
+.hs.hs-r { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 44px), transparent); }
+.hs.hs-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 44px); mask-image: linear-gradient(90deg, transparent, #000 44px); }
+.hs.hs-l.hs-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
+
+/* ======================================================================
+   RANKING DI HP: tabel jadi daftar kartu, tanpa geser ke samping
+   ====================================================================== */
+.c-provm { display: none; }
+@media (max-width: 680px) {
+  #view-ranking .table-card, #insBody { max-height: none; overflow: visible; flex: none; }
+  #view-ranking .table-card { padding: 6px 10px 10px; }
+  table.t#rankTable, #rankTable thead, #rankTable tbody, #rankTable tr { display: block; width: 100%; }
+  #rankTable thead tr { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 2px 10px; border-bottom: 1px solid var(--border-soft); }
+  #rankTable thead tr::before { content: "Urutkan:"; font-size: 12px; font-weight: 600; color: var(--text-strong); align-self: center; margin-right: 2px; }
+  #rankTable th { position: static; padding: 0; border: 0; background: none; }
+  #rankTable th button { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid #DCE7D7; background: #fff; font-size: 12px; color: var(--text-body); }
+  #rankTable th[aria-sort="ascending"] button, #rankTable th[aria-sort="descending"] button { background: #2F7C40; border-color: #2F7C40; color: #fff; font-weight: 600; }
+  #rankTable tbody tr { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; grid-template-areas: "r n n" ". i p" ". d d"; column-gap: 8px; row-gap: 5px; padding: 11px 4px; border-bottom: 1px solid #F1F5EE; }
+  #rankTable td { padding: 0; border: 0; white-space: normal; }
+  #rankTable .c-rank { grid-area: r; text-align: left; font-weight: 700; color: var(--text-soft); align-self: center; }
+  #rankTable .c-name { grid-area: n; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+  #rankTable .c-name b { font-size: 14.5px; }
+  #rankTable .c-provm { display: block; width: 100%; font-size: 11.5px; color: var(--text-muted); }
+  #rankTable .c-prov { display: none; }
+  #rankTable .c-idx { grid-area: i; display: flex; align-items: center; gap: 8px; text-align: left; font-weight: 600; color: var(--text-strong); }
+  #rankTable .c-idx .ib { flex: 1; max-width: 140px; }
+  #rankTable .c-pov { grid-area: p; font-size: 0; align-self: center; }
+  #rankTable .c-pov::after { content: attr(data-m); font-size: 11.5px; color: var(--text-soft); }
+  #rankTable .c-dim { grid-area: d; }
+  #rankTable .more-row { display: block; padding: 12px 0 4px; border: 0; }
+  #rankTable .more-row td { display: block; text-align: center; }
+  #rankTable .more-row .btn { width: 100%; justify-content: center; }
+}
+@media (max-width: 680px) {
+  #rankTable tbody tr { grid-template-areas: "r n p" ". i d"; row-gap: 6px; padding: 10px 4px; }
+  #rankTable .c-pov { align-self: start; padding-top: 3px; }
+  #rankTable .c-idx .ib { display: inline-block; flex: none; width: 92px; }
+  #rankTable .c-dim { justify-self: end; }
+  #rankTable .c-name .cat { font-size: 10.5px; }
+}
