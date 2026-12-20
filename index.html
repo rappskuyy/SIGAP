@@ -251,6 +251,7 @@
     <article class="card scroll-y" id="solWhy"></article>
     <article class="card">
       <div class="tabs small" role="tablist" id="solTabs">
+        <button class="tab" role="tab" type="button" data-sol="lokal" aria-selected="false" hidden>Di kab/kota</button>
         <button class="tab" role="tab" type="button" data-sol="program" aria-selected="true">Program bantuan</button>
         <button class="tab" role="tab" type="button" data-sol="cara" aria-selected="false">Cara daftar</button>
         <button class="tab" role="tab" type="button" data-sol="kontak" aria-selected="false">Hubungi pemerintah</button>
@@ -362,9 +363,9 @@
     <article class="card facts-card">
       <div class="fact"><b class="num">38</b><span>provinsi</span></div>
       <div class="fact"><b class="num">514</b><span>kab/kota</span></div>
-      <div class="fact"><b class="num">16</b><span>indikator</span></div>
-      <div class="fact"><b class="num">6</b><span>publikasi BPS</span></div>
-      <p class="muted">Data resmi Badan Pusat Statistik, Maret 2026 (imunisasi 2025). Tidak ada data karangan.</p>
+      <div class="fact"><b class="num">19</b><span>indikator</span></div>
+      <div class="fact"><b class="num">7</b><span>publikasi BPS</span></div>
+      <p class="muted">Data resmi Badan Pusat Statistik, Susenas Maret 2026. Tidak ada data karangan.</p>
       <div class="dl">
         <button class="btn sm" type="button" data-export>Unduh Excel (semua data)</button>
         <p class="dl-note">Berisi peringkat provinsi dan kab/kota (indeks, skor per dimensi, semua indikator), direktori layanan, dan keterangan sumber.</p>
@@ -387,6 +388,7 @@
           <li>Skor bersifat relatif antarwilayah, bukan ukuran absolut.</li>
           <li>Indeks kab/kota memakai indikator berbeda (tanpa kesehatan), jadi tidak bisa dibandingkan langsung dengan indeks provinsi.</li>
           <li>Indikator kerja hanya menggambarkan penduduk miskin usia 15+. Provinsi hanya memakai satu indikator kerja (sektor formal), jadi bidang ini lebih kasar dibanding bidang lain. Indikator Sakernas seperti pengangguran terbuka belum dimasukkan.</li>
+          <li>Data kesehatan BPS (Profil dan Statistik Kesehatan 2026, Indikator Perumahan dan Kesehatan Lingkungan 2026) hanya tersedia per provinsi, jadi indeks kab/kota tetap tanpa bidang kesehatan. Angka keluhan kesehatan (morbiditas) tidak dipakai karena Papua justru tercatat paling rendah, yang lebih mungkin mencerminkan akses dan pelaporan daripada kondisi sehat.</li>
           <li>Min-maks sensitif terhadap nilai ekstrem: Papua Pegunungan dan Papua Tengah membuat provinsi lain terkumpul di rentang skor yang lebih sempit.</li>
           <li>Batas kategori provinsi memakai peringkat, jadi selisih tipis di batas (misalnya 36,4 dan 35,9) bisa jatuh ke kategori berbeda.</li>
           <li>Simulasi &quot;bagaimana jika&quot; hanya menghitung ulang indeks dengan rumus ini. Itu bukan prediksi hasil sebuah program. Wilayah serupa dipilih dari kemiripan skor, bukan bukti bahwa program yang sama akan berhasil.</li>
@@ -410,9 +412,10 @@
       </div>
       <div class="doc-pane" data-pane="sumber" hidden>
         <h3>Data</h3>
-        <p>Badan Pusat Statistik: Data dan Informasi Kemiskinan Kabupaten/Kota 2026, Statistik Pendidikan 2026, Statistik Kesejahteraan Rakyat 2026, Statistik Perumahan 2026, Profil Statistik Kesehatan 2025, dan publikasi pendukung. Tabel tiap indikator tercantum di tab Dataset.</p>
+        <p>Badan Pusat Statistik: Data dan Informasi Kemiskinan Kabupaten/Kota 2026, Statistik Pendidikan 2026, Statistik Kesejahteraan Rakyat 2026, Statistik Perumahan 2026, Indikator Perumahan dan Kesehatan Lingkungan 2026, Profil dan Statistik Kesehatan 2026, dan publikasi pendukung. Tabel tiap indikator tercantum di tab Dataset.</p>
         <h3>Peta</h3>
         <p>Batas provinsi: “Indonesia GeoJSON &amp; TopoJSON Maps (38 Provinces)” oleh denyherianto, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+        <p>Daftar kecamatan (tab Solusi kab/kota): <a href="https://github.com/cahyadsn/wilayah" target="_blank" rel="noopener">cahyadsn/wilayah</a> (MIT), sesuai Kepmendagri No 300.2.2-2430 Tahun 2025. Tombol peta per kecamatan membuka pencarian Google Maps.</p>
         <p>Batas kab/kota: <a href="https://github.com/cahyadsn/wilayah_boundaries" target="_blank" rel="noopener">cahyadsn/wilayah_boundaries</a> (MIT), sesuai Kepmendagri No 300.2.2-2430 Tahun 2025.</p>
         <p>Keduanya diubah: diproyeksikan ke path SVG dan disederhanakan supaya ringan (<code>tools/bangun_peta.py</code>), jadi garis pantai dan pulau sangat kecil tidak sepresisi aslinya.</p>
         <h3>Foto</h3>

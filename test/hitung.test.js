@@ -70,3 +70,36 @@ test("cek kelayakan: penghasilan cukup dan semua baik -> tidak ada program", () 
   assert.deepEqual(r.program, []);
   assert.deepEqual(r.dinasDim, []);
 });
+
+test("data kesehatan 2026: 38 provinsi lengkap, angka cocok dengan tabel BPS", () => {
+  const m = load("indikator_provinsi.json");
+  const keys = m.indikator.map((i) => i.key);
+  for (const k of ["imunisasi", "asi_eksklusif", "cuci_tangan", "sanitasi"]) {
+    assert.ok(keys.includes(k), k);
+    assert.ok(m.provinsi.every((p) => typeof p[k] === "number"), k);
+  }
+  const by = Object.fromEntries(m.provinsi.map((p) => [p.nama, p]));
+  assert.equal(by["Aceh"].imunisasi, 23.22);          // Profil dan Statistik Kesehatan 2026, Tabel 3.29 (rumus baru)
+  assert.equal(by["Banten"].imunisasi, 45.98);
+  assert.equal(by["Nusa Tenggara Barat"].asi_eksklusif, 76.87); // Tabel 3.41
+  assert.equal(by["Papua Pegunungan"].cuci_tangan, 7.8);     // Indikator Perumahan dan Kesehatan Lingkungan 2026, Tabel 5.15
+  assert.equal(by["Banten"].sanitasi, 91.07);           // Tabel 5.11
+  assert.equal(m.nasional.imunisasi, 58.4);
+});
+
+test("kecamatan: 514 kab/kota punya daftar, Kab. Bogor 40 kecamatan", () => {
+  const k = load("kecamatan.json").kecamatan;
+  assert.equal(Object.keys(k).length, 514);
+  assert.ok(Object.values(k).every((v) => v.length > 0));
+  assert.equal(k["JBR-1"].length, 40);
+  assert.ok(k["JBR-1"].includes("Cibinong"));
+});
+
+test("direktori kab: semua link https dan kab/kota-nya ada", () => {
+  const d = load("direktori_kab.json"), ids = new Set(kab.kabkota.map((x) => `${x.prov}-${x.no}`));
+  for (const [id, e] of Object.entries(d.kab)) {
+    assert.ok(ids.has(id), id);
+    for (const f of ["portal", "dinkes", "dinsos", "naker", "disdik", "perkim"]) if (e[f]) assert.match(e[f], /^https:\/\/[^\s"'<>]+\.go\.id\/?$/);
+    for (const l of e.layanan || []) assert.match(l.link, /^https:\/\//);
+  }
+});

@@ -9,6 +9,7 @@ export const DOKUMEN = {
   "kip-kuliah": ["NIK dan KK", "NISN", "Bukti diterima di perguruan tinggi", "Bukti kondisi ekonomi keluarga"],
   "kip-kuliah-kemenag": ["NIK dan KK", "NISN", "Bukti diterima di kampus keagamaan", "Bukti kondisi ekonomi keluarga"],
   "bpjs-kesehatan": ["KTP (NIK)", "Kartu Keluarga (KK)", "Nomor HP aktif"],
+  ckg: ["KTP atau KK", "Kode tiket SATUSEHAT Mobile (kalau daftar online)"],
   "bedah-rumah-pkp": ["KTP dan KK", "Bukti kepemilikan rumah atau tanah", "Foto kondisi rumah"],
   karirhub: ["KTP", "Ijazah terakhir", "CV sederhana"],
   skillhub: ["KTP", "Ijazah terakhir", "Nomor HP atau email aktif"],
@@ -53,6 +54,7 @@ export function cekKelayakan(j, direktori) {
   if (has(j, "sekolah", "kuliah") && butuh) { tambah("kip-kuliah", "Ada yang mau kuliah dan penghasilan keluarga terbatas."); tambah("kip-kuliah-kemenag", "Untuk kampus keagamaan negeri di bawah Kemenag."); }
   if (j.sehat === "tidak") tambah("bpjs-kesehatan", "Keluargamu belum punya jaminan kesehatan.");
   if (j.sehat === "tunggak") tambah("bpjs-kesehatan", "Kepesertaan menunggak. Cek status dan opsi keringanan atau PBI.");
+  if (j.sehat !== "aktif" || butuh) tambah("ckg", "Pemeriksaan kesehatan gratis di puskesmas, berlaku untuk semua warga.");
   if (has(j, "rumah", "rusak")) tambah("bedah-rumah-pkp", "Atap atau dinding rumah rusak.");
   if (j.kegiatan === "cari" || j.kegiatan === "serabutan") {
     tambah("siapkerja", j.kegiatan === "cari" ? "Kamu sedang mencari kerja." : "Kerja serabutan: akun resmi memudahkan akses layanan Kemnaker.");

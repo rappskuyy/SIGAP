@@ -129,8 +129,11 @@ const NAMA_MUDAH = {
   aps1618: ["Remaja 16–18 tahun yang masih sekolah", "angka partisipasi sekolah"],
   tanpa_jaminan: ["Penduduk tanpa jaminan kesehatan", "tidak punya BPJS atau asuransi"],
   imunisasi: ["Anak 12–23 bulan dengan imunisasi dasar lengkap", ""],
+  asi_eksklusif: ["Bayi 0–5 bulan yang dapat ASI eksklusif", "hanya ASI, tanpa makanan atau minuman lain"],
+  cuci_tangan: ["Rumah tangga dengan tempat cuci tangan, air, dan sabun", "kesehatan lingkungan"],
   rlh: ["Rumah tangga yang tinggal di rumah layak huni", ""],
   air_minum: ["Rumah tangga dengan air minum layak", ""],
+  sanitasi: ["Rumah tangga dengan sanitasi (jamban) layak", ""],
   miskin_formal: ["Warga miskin yang bekerja di sektor formal", "punya gaji tetap, bukan kerja serabutan"],
 };
 const ARAH_TXT = (ind) => (ind.arah === "naik_buruk" ? "makin kecil makin baik" : "makin besar makin baik");
@@ -159,6 +162,7 @@ async function loadMap() {
       const path = el("path", { d: p.d, class: "prov", tabindex: "0", role: "button", "aria-label": S.byKode[p.kode].nama }, MAP.vp);
       path.dataset.kode = p.kode;
     }
+    MAP.gHi = el("g", { id: "hiLayer" }, MAP.vp); // sorotan kab/kota terpilih, di atas garis provinsi
     MAP.gMk = el("g", { id: "markers" }, svg);
     MAP.svg = svg;
     $("#mapLoading").remove();
@@ -188,7 +192,7 @@ async function loadKabMap() {
     MAP.kabState = "ready";
     $("#levelNote").textContent = "";
     paintMap();
-    if (S.level === "kab" && S.sel) zoomToProv(S.sel);
+    if (S.level === "kab" && S.sel) zoomFocus();
   } catch (e) {
     MAP.kabState = "none";
     $("#levelNote").textContent = "Peta kab/kota gagal dimuat.";
@@ -200,7 +204,7 @@ function setLevel(level) {
   $$("#levelSeg button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.level === level));
   if (level === "kab" && S.lensa === "kesehatan") S.lensa = "indeks";
   renderLens();
-  if (level === "kab") { loadKabMap(); if (MAP.kabState === "ready" && S.sel) zoomToProv(S.sel); }
+  if (level === "kab") { loadKabMap(); if (MAP.kabState === "ready" && S.sel) zoomFocus(); }
   else { S.selKab = null; resetZoom(); renderDashboard(); }
   paintMap();
   if (typeof syncWeightsUI === "function") syncWeightsUI();
@@ -235,6 +239,15 @@ function paintMap() {
     const sel = S.selKab && MAP.gKab.querySelector(`[data-kab="${S.selKab}"]`);
     if (sel) MAP.gKab.appendChild(sel);
   }
+  // Sorotan kab/kota terpilih digambar di lapisan teratas (di atas garis provinsi), jadi tetap jelas saat zoom out.
+  MAP.gHi.innerHTML = "";
+  const hiKab = km && S.selKab && MAP.gKab.querySelector(`[data-kab="${S.selKab}"]`);
+  MAP.svg.classList.toggle("has-kab", !!hiKab);
+  if (hiKab) {
+    const d = hiKab.getAttribute("d");
+    el("path", { d, class: "kab-hi-halo" }, MAP.gHi);
+    el("path", { d, class: "kab-hi" }, MAP.gHi);
+  }
   drawMarkers();
   const lbls = S.lensa === "indeks" ? (km ? ["Kuartil 1 (paling perlu)", "Kuartil 2", "Kuartil 3", "Kuartil 4 (paling baik)"] : ["Sangat tinggi (#1–10)", "Tinggi (#11–19)", "Sedang (#20–29)", "Rendah (#30–38)"]) : ["≥ 75", "50–75", "25–50", "< 25"];
   $("#mapLegend").innerHTML = lbls.map((t, i) => `<span><i style="background:${CATS[i].fill}"></i>${t}</span>`).join("");
@@ -244,7 +257,19 @@ function drawMarkers() {
   const g = MAP.gMk;
   if (!g) return;
   g.innerHTML = "";
-  if (kabMode()) return;
+  if (kabMode()) {
+    const k = S.selKab && S.kabIndex[S.selKab], c = k && kabCenter(k.id);
+    if (!c) return;
+    MAP.centers["k:" + k.id] = c;
+    const grp = el("g", { class: "kab-pin" }, g);
+    grp.dataset.at = "k:" + k.id;
+    el("circle", { r: 7, class: "kab-pin-dot" }, grp);
+    const left = c[0] > MAP.W * 0.7, label = `${k.nama} · ${fmt(k.indeks, 1)}`;
+    const tx = el("text", { x: left ? -13 : 13, y: 4, "text-anchor": left ? "end" : "start", class: "marker-label kab-pin-label" }, grp);
+    tx.textContent = label;
+    placeMarkers();
+    return;
+  }
   const vis = visible();
   for (const r of vis) {
     const c = MAP.centers[r.kode];
@@ -318,6 +343,22 @@ function zoomToProv(kode) {
   const k = Math.min(4, Math.max(1, Math.min(vw / (b.width * 2), vh / (b.height * 2))));
   animateTo(k, MAP.W / 2 - (b.x + b.width / 2) * k, MAP.H / 2 - (b.y + b.height / 2) * k, 450);
 }
+function kabCenter(id) {
+  const p = MAP.gKab?.querySelector(`[data-kab="${id}"]`);
+  if (!p) return null;
+  const b = p.getBBox();
+  return [b.x + b.width / 2, b.y + b.height / 2];
+}
+/** Zoom ke kab/kota: cukup dekat supaya batasnya jelas, tetap menyisakan tetangga sebagai konteks. */
+function zoomToKab(id) {
+  const p = MAP.gKab?.querySelector(`[data-kab="${id}"]`);
+  if (!p) return;
+  const b = p.getBBox(), wb = MAP.svg.getBoundingClientRect();
+  const sc = Math.max(MAP.W / wb.width, MAP.H / wb.height), vw = wb.width * sc, vh = wb.height * sc;
+  const k = Math.min(10, Math.max(1.5, Math.min(vw / (Math.max(b.width, 2) * 4), vh / (Math.max(b.height, 2) * 4))));
+  animateTo(k, MAP.W / 2 - (b.x + b.width / 2) * k, MAP.H / 2 - (b.y + b.height / 2) * k, 500);
+}
+const zoomFocus = () => (S.selKab && S.kabIndex[S.selKab]?.prov === S.sel ? zoomToKab(S.selKab) : zoomToProv(S.sel));
 function resetZoom() { if (MAP.vp) animateTo(1, 0, 0); }
 function bindMap(wrap, svg) {
   const tip = $("#mapTip"), ptrs = new Map();
@@ -420,8 +461,8 @@ function selectKab(id, zoom = true, point = false) {
   S.sel = k.prov; S.selKab = id; S.solDim = null; S.touched = true;
   if (S.level !== "kab") setLevel("kab");
   renderDashboard();
-  if ((zoom || provChanged) && kabMode()) zoomToProv(k.prov);
-  if (point && current === "dashboard") setTimeout(() => maskot.say(`${k.nama}: peringkat ${k.rankNas} dari 514 kab/kota, paling tertinggal di ${dimMeta(k.lemah).label.toLowerCase()}.`, "peta", { el: MAP.svg?.querySelector(`.kab[data-kab="${id}"]`) }), 400);
+  if (kabMode()) { if (zoom) zoomToKab(id); else if (provChanged) zoomToProv(k.prov); }
+  if (point && current === "dashboard") setTimeout(() => maskot.say(`${k.nama}: peringkat ${k.rankNas} dari 514 kab/kota, paling tertinggal di ${dimMeta(k.lemah).label.toLowerCase()}.`, "peta"), 400); // tanpa menunjuk peta: maskot tidak menutupi kab/kota yang kecil
 }
 function renderLens() {
   $("#lens").innerHTML = [["indeks", "Indeks"], ...DIMS.map((d) => [d.key, d.label])]
@@ -607,7 +648,7 @@ function renderInsights() {
 const CARA = {
   ekonomi: ["Siapkan KTP (NIK) dan Kartu Keluarga.", "Cek apakah keluargamu terdaftar penerima bansos di Cek Bansos Kemensos.", "Belum terdata? Minta diusulkan lewat kantor desa/kelurahan atau Dinas Sosial.", "Ada penerima yang tidak layak? Gunakan fitur usul/sanggah atau hubungi Kemensos."],
   pendidikan: ["Siswa SD–SMA/SMK: cek status Program Indonesia Pintar memakai NISN dan NIK.", "Belum terdaftar? Tanyakan operator atau wali kelas, karena usulan PIP lewat sekolah.", "Mau kuliah: buat akun KIP Kuliah sebelum ikut seleksi masuk perguruan tinggi.", "Ke kampus keagamaan negeri: gunakan KIP Kuliah Kemenag."],
-  kesehatan: ["Cek kepesertaan BPJS Kesehatan lewat situs resmi atau Care Center 165.", "Tidak mampu bayar iuran? Minta Dinas Sosial mengusulkanmu sebagai peserta PBI.", "Bawa anak 0–23 bulan ke posyandu atau puskesmas untuk imunisasi dasar lengkap.", "Butuh informasi kesehatan? Hubungi HALO Kemenkes."],
+  kesehatan: ["Cek kepesertaan BPJS Kesehatan lewat situs resmi atau Care Center 165.", "Tidak mampu bayar iuran? Minta Dinas Sosial mengusulkanmu sebagai peserta PBI.", "Bawa anak 0–23 bulan ke posyandu atau puskesmas untuk imunisasi dasar lengkap.", "Ikut Cek Kesehatan Gratis (CKG) di puskesmas terdekat. Daftar lewat aplikasi SATUSEHAT Mobile atau datang langsung.", "Butuh informasi kesehatan? Hubungi HALO Kemenkes."],
   rumah: ["Program Bedah Rumah (dulu BSPS) membantu perbaikan rumah tidak layak huni milik sendiri.", "Ajukan lewat kantor desa/kelurahan; usulan diverifikasi pemerintah daerah.", "Tanyakan program rumah, air minum, dan sanitasi ke dinas perumahan setempat."],
   kerja: ["Buat akun SIAPkerja, satu akun untuk semua layanan Kemnaker.", "Cari lowongan kerja di KarirHub.", "Ikut pelatihan atau sertifikasi lewat SkillHub, termasuk di Balai Latihan Kerja.", "Lulusan baru: cari program magang di MagangHub.", "Tanyakan bursa kerja dan pelatihan daerah ke Dinas Tenaga Kerja."],
 };
@@ -618,23 +659,85 @@ function svcRow(s) {
   const warn = /konfirmasi|menolak|tutup|maintenance/i.test(s.status || "");
   return `<div class="svc"><div><h4>${esc(s.layanan)}</h4><p>${esc(s.fungsi)}</p>${s.kontak ? `<p class="muted">${esc(s.kontak)}</p>` : ""}${warn ? `<span class="tag warn">${esc(s.status)}</span>` : ""}</div>${linkBtn(s.link)}</div>`;
 }
+const kabFull = (nama) => nama.replace(/^Kab\. /, "Kabupaten ");
+const mapsUrl = (q) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+const searchUrl = (q) => "https://www.google.com/search?q=" + encodeURIComponent(q);
+// Tempat yang dicari di peta per bidang, untuk kecamatan terpilih. Ini pencarian Google Maps, bukan daftar resmi.
+const TEMPAT = {
+  kesehatan: [["Puskesmas", "Puskesmas {kec}"], ["Posyandu", "Posyandu {kec}"]],
+  ekonomi: [["Kantor desa/kelurahan", "Kantor Desa {kec}"], ["Kantor kecamatan", "Kantor {kec}"]],
+  pendidikan: [["SMA/SMK negeri", "SMA Negeri {kec}"], ["PKBM (Paket A/B/C)", "PKBM {kec}"]],
+  rumah: [["Kantor desa/kelurahan", "Kantor Desa {kec}"], ["Kantor kecamatan", "Kantor {kec}"]],
+  kerja: [["Balai Latihan Kerja", "Balai Latihan Kerja {kab}"], ["Kantor kecamatan", "Kantor {kec}"]],
+};
+const LANGKAH_LOKAL = {
+  kesehatan: "Datang ke puskesmas di kecamatanmu dengan KTP/KK. Tanyakan jadwal Cek Kesehatan Gratis (CKG), imunisasi anak, dan cara jadi peserta BPJS PBI.",
+  ekonomi: "Belum terdata bansos? Usulkan diri lewat kantor desa/kelurahan (musyawarah desa) atau Dinas Sosial kab/kota. Cek status dengan NIK di situs Cek Bansos.",
+  pendidikan: "Anak putus sekolah bisa lanjut lewat Paket A/B/C di PKBM terdekat. Tanyakan PIP/KIP ke sekolah atau Dinas Pendidikan.",
+  rumah: "Rumah tidak layak huni diusulkan lewat kantor desa/kelurahan ke dinas perumahan kab/kota. Siapkan bukti kepemilikan rumah/tanah dan foto kondisi rumah.",
+  kerja: "Buat akun SIAPkerja, lalu tanyakan Kartu Pencari Kerja (AK-1), pelatihan gratis, dan bursa kerja di Dinas Tenaga Kerja kab/kota.",
+};
+const PROGRAM_UTAMA = { kesehatan: "ckg", ekonomi: "cek-bansos", pendidikan: "pip", rumah: "bedah-rumah-pkp", kerja: "siapkerja" };
+async function loadLokal() {
+  if (S.lokal || S.lokalLoading) return;
+  S.lokalLoading = true;
+  try {
+    const [kec, dk] = await Promise.all([getJSON("data/kecamatan.json"), getJSON("data/direktori_kab.json")]);
+    S.lokal = { kec: kec.kecamatan, dir: dk };
+  } catch (e) { console.error(e); S.lokal = { kec: {}, dir: { kab: {} }, gagal: true }; }
+  S.lokalLoading = false;
+  if (current === "solusi") renderSolusi();
+}
+function lokalBody(x, r, dk) {
+  if (!S.lokal) { loadLokal(); return `<p class="muted">Memuat data ${esc(x.nama)}…</p>`; }
+  const jenis = S.dir.dinasMenurutDimensi[dk], full = kabFull(x.nama);
+  const dir = S.lokal.dir.kab[x.id] || null;
+  const kecs = S.lokal.kec[x.id] || [];
+  S.solKec = S.solKec || {};
+  const kec = kecs.includes(S.solKec[x.id]) ? S.solKec[x.id] : "";
+  const fakta = dir?.fakta?.[dk];
+  const dinas = dir && safeUrl(dir[jenis])
+    ? `<div class="svc"><div><h4>${esc(DINAS_LABEL[jenis])} ${esc(x.nama)}</h4><p>Situs resmi dinas ${esc(x.nama)}.</p><span class="tag ok-tag">dicek ${esc(S.lokal.dir.dicek)}</span></div>${linkBtn(dir[jenis])}</div>`
+    : `<div class="svc"><div><h4>${esc(DINAS_LABEL[jenis])} ${esc(x.nama)}</h4><p>Situs dinas ${esc(x.nama)} belum ada di direktori SIGAP. Tombol ini mencari situs resminya; pilih alamat yang berakhiran <b>.go.id</b>.</p></div>${linkBtn(searchUrl(`${DINAS_LABEL[jenis]} ${full} site:go.id`), "Cari situs resmi")}</div>`;
+  const ekstra = (dir?.layanan || []).filter((l) => l.dimensi === dk).map(svcRow).join("");
+  const utama = S.dir.nasional.find((s) => s.id === PROGRAM_UTAMA[dk]);
+  const tempat = kec ? TEMPAT[dk].map(([lbl, q]) => linkBtn(mapsUrl(q.replace("{kec}", `Kecamatan ${kec}`).replace("{kab}", full) + (q.includes("{kab}") ? "" : `, ${full}`)), `${lbl} di peta`)).join("") : "";
+  return `
+    <div class="lokal-h"><h3>Langkah di ${esc(x.nama)}</h3><p>${esc(LANGKAH_LOKAL[dk])}</p>${fakta ? `<p class="lokal-fakta">${esc(fakta)}</p>` : ""}</div>
+    <h3 class="sub">Cari di kecamatanmu</h3>
+    ${kecs.length ? `<label class="sr-only" for="solKec">Pilih kecamatan</label><select class="input" id="solKec" data-kab="${esc(x.id)}"><option value="">Pilih kecamatan (${kecs.length} di ${esc(x.nama)})</option>${kecs.map((k) => `<option${k === kec ? " selected" : ""}>${esc(k)}</option>`).join("")}</select>
+      <div class="lokal-tempat">${tempat || `<p class="muted">Pilih kecamatan, lalu buka ${esc(TEMPAT[dk].map((t) => t[0].toLowerCase()).join(" atau "))} terdekat di peta.</p>`}</div>` : `<p class="muted">Daftar kecamatan untuk ${esc(x.nama)} belum tersedia.</p>`}
+    <h3 class="sub">Hubungi pemerintah ${esc(x.nama)}</h3>
+    ${dinas}${ekstra}
+    ${dir && safeUrl(dir.portal) ? `<div class="svc"><div><h4>Portal Pemerintah ${esc(x.nama)}</h4><p>Berita, layanan, dan kontak resmi pemda.</p></div>${linkBtn(dir.portal)}</div>` : ""}
+    ${utama ? `<h3 class="sub">Program nasional yang berlaku di ${esc(x.nama)}</h3>${svcRow(utama)}` : ""}
+    <p class="muted" style="margin-top:8px">Tombol peta membuka pencarian Google Maps, bukan daftar resmi pemerintah. Cek jam buka dan syarat langsung ke tempatnya. Daftar kecamatan: Kepmendagri No 300.2.2-2430 Tahun 2025.</p>`;
+}
 function renderSolusi() {
   const f = focusItem(), kab = f.kab, x = f.x, r = S.byKode[S.sel];
-  const dimsAll = kab ? KAB_DIMS : DIMS;
-  const dims = [...dimsAll].sort((a, b) => x.dim[b.key] - x.dim[a.key]);
+  // Kab/kota: 4 bidang dari data kab/kota, ditambah kesehatan dari data provinsinya (BPS tidak punya data kesehatan per kab/kota).
+  const score = (d) => (kab && d.key === "kesehatan" ? r.dim.kesehatan : x.dim[d.key]);
+  const dims = [...(kab ? KAB_DIMS : DIMS)].sort((a, b) => x.dim[b.key] - x.dim[a.key]);
+  if (kab) dims.push(dimMeta("kesehatan"));
   if (!S.solDim || !dims.some((d) => d.key === S.solDim)) S.solDim = dims[0].key;
-  const dk = S.solDim, D = dimMeta(dk);
+  if (kab && S.solFor !== x.id) { S.solFor = x.id; S.solTab = "lokal"; }
+  if (!kab) { S.solFor = null; if (S.solTab === "lokal") S.solTab = "program"; }
+  const dk = S.solDim, D = dimMeta(dk), provHealth = kab && dk === "kesehatan";
   $("#solProvName").textContent = x.nama;
   $("#fSolProv").value = r.kode;
-  $("#dimTabs").innerHTML = dims.map((d, i) => `<button class="tab" role="tab" type="button" aria-selected="${d.key === dk}" data-dim="${d.key}"><i style="background:${d.color}"></i>${d.label} <span class="num">${fmt(x.dim[d.key], 0)}</span>${i === 0 ? " ★" : ""}</button>`).join("");
+  $("#dimTabs").innerHTML = dims.map((d, i) => `<button class="tab" role="tab" type="button" aria-selected="${d.key === dk}" data-dim="${d.key}"><i style="background:${d.color}"></i>${d.label} <span class="num">${fmt(score(d), 0)}</span>${kab && d.key === "kesehatan" ? ' <small>prov.</small>' : i === 0 ? " ★" : ""}</button>`).join("");
   let why, extra = "";
-  if (kab) {
+  const provRows = () => S.meta.indikator.filter((i) => i.dimensi === dk).map((ind) => indRow(ind, ind.label, r[ind.key], refValue(ind), ind.satuan === "%" ? "%" : ind.satuan ? " " + ind.satuan : "")).join("");
+  if (provHealth) {
+    why = provRows();
+    extra = `<p class="idx-note">BPS belum menerbitkan data kesehatan per kab/kota. Angka di atas milik <b>Provinsi ${esc(r.nama)}</b>, jadi kondisi ${esc(x.nama)} bisa lebih baik atau lebih buruk.</p>`;
+  } else if (kab) {
     why = S.kab.indikator.filter((i) => i.dimensi === dk).map((ind) => indRow(ind, KAB_LABEL[ind.key], x[ind.key], kabRef(ind), ind.key === "p1" ? "" : "%")).join("");
     const sib = kabOf(r.kode).filter((k) => k.dim[dk] != null).sort((a, b) => b.dim[dk] - a.dim[dk]);
     const pos = sib.findIndex((k) => k.id === x.id) + 1;
     extra = `<h3 class="sub">Di ${esc(r.nama)}</h3><p class="hint">Bidang ${esc(D.label.toLowerCase())} ${esc(x.nama)} peringkat <b>${pos || "–"} dari ${sib.length}</b> kab/kota di provinsi ini (1 = paling tertinggal).</p>`;
   } else {
-    why = S.meta.indikator.filter((i) => i.dimensi === dk).map((ind) => indRow(ind, ind.label, r[ind.key], refValue(ind), ind.satuan === "%" ? "%" : ind.satuan ? " " + ind.satuan : "")).join("");
+    why = provRows();
     const kabInd = { ekonomi: "miskin", pendidikan: "miskin_sma", rumah: "sanitasi_miskin", kerja: "miskin_formal" }[dk];
     if (kabInd) {
       const ki = S.kab.indikator.find((i) => i.key === kabInd);
@@ -642,17 +745,22 @@ function renderSolusi() {
       extra = `<h3 class="sub">Kab/kota yang paling perlu</h3><p class="hint">Diukur dari <b>${esc((KAB_LABEL[kabInd] || ki.label).toLowerCase())}</b> (${ARAH_TXT(ki)}), jadi yang paling atas angkanya paling ${ki.arah === "naik_buruk" ? "besar" : "kecil"}.</p><ol class="plain">${ks.map((k) => `<li><span>${esc(k.nama)}</span><b class="num">${fmt(k[kabInd], 1)}%</b></li>`).join("")}</ol>`;
     }
   }
-  const nInd = kab ? S.kab.indikator.filter((i) => i.dimensi === dk).length : S.meta.indikator.filter((i) => i.dimensi === dk).length;
+  const nInd = (provHealth || !kab ? S.meta.indikator : S.kab.indikator).filter((i) => i.dimensi === dk).length;
+  const sc = score(D), who = provHealth ? `Provinsi ${r.nama}` : x.nama;
   $("#solWhy").innerHTML = `
-    <div class="card-h"><h2>Kenapa ${esc(D.label.toLowerCase())}?</h2><span class="when">skor ${fmt(x.dim[dk], 0)}/100</span></div>
+    <div class="card-h"><h2>Kenapa ${esc(D.label.toLowerCase())}?</h2><span class="when">skor ${fmt(sc, 0)}/100${provHealth ? " (prov.)" : ""}</span></div>
     ${kab ? `<p class="hint"><button class="link-inline" type="button" data-back-prov>‹ Lihat level provinsi (${esc(r.nama)})</button></p>` : ""}
-    <p class="hint">Skor ${esc(D.label.toLowerCase())} ${esc(x.nama)}: <b>${fmt(x.dim[dk], 0)} dari 100</b> (makin tinggi makin tertinggal). ${nInd > 1 ? "Ini angka-angka penyebabnya:" : "Skor ini dihitung dari satu indikator saja:"}</p>
+    <p class="hint">Skor ${esc(D.label.toLowerCase())} ${esc(who)}: <b>${fmt(sc, 0)} dari 100</b> (makin tinggi makin tertinggal). ${nInd > 1 ? "Ini angka-angka penyebabnya:" : "Skor ini dihitung dari satu indikator saja:"}</p>
     <ul class="ind-rows">${why}</ul>${extra}`;
   const prov = S.dir.provinsi.find((p) => p.kode === r.kode) || {};
   const jenis = S.dir.dinasMenurutDimensi[dk];
+  const lk = $("#solTabs [data-sol=lokal]");
+  lk.hidden = !kab;
+  if (kab) lk.textContent = `Di ${x.nama}`;
   $$("#solTabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.sol === S.solTab));
   $("#solTabs [data-sol=program]").textContent = dk === "kerja" ? "Loker & pelatihan" : "Program bantuan";
   let body = "";
+  if (S.solTab === "lokal" && kab) body = lokalBody(x, r, dk);
   if (S.solTab === "program") body = S.dir.nasional.filter((s) => s.dimensi === dk).map(svcRow).join("");
   if (S.solTab === "cara") body = `<ol class="steps big">${CARA[dk].map((t) => `<li>${esc(t)}</li>`).join("")}</ol><div class="note">Semua program ini gratis. Jangan beri NIK, foto KTP, atau uang ke pihak yang mengaku bisa “meloloskan” bantuan.</div>`;
   if (S.solTab === "kontak") {
@@ -661,7 +769,7 @@ function renderSolusi() {
     ${dinasLink ? `<div class="svc"><div><h4>${esc(DINAS_LABEL[jenis])} Prov. ${esc(r.nama)}</h4><p>Situs resmi dinas provinsi.</p></div>${linkBtn(prov[jenis])}</div>` : ""}
     <div class="svc"><div><h4>Portal Pemerintah Provinsi</h4>${prov.catatan ? `<p>${esc(prov.catatan)}</p>` : `<p>${dinasLink ? "Informasi dan kontak pemprov." : `Situs khusus ${esc(DINAS_LABEL[jenis])} belum tercatat. Cari lewat portal provinsi ini.`}</p>`}</div>${linkBtn(prov.portal)}</div>
     ${S.dir.nasional.filter((s) => s.dimensi === "umum").map(svcRow).join("")}
-    ${kab ? `<p class="muted" style="margin-top:8px">Kontak yang tersedia di SIGAP baru tingkat provinsi. Untuk dinas tingkat ${esc(x.nama)}, cari lewat portal pemerintah daerahnya.</p>` : ""}`;
+    ${kab ? `<p class="muted" style="margin-top:8px">Kontak dinas ${esc(x.nama)} ada di tab <b>Di ${esc(x.nama)}</b>.</p>` : ""}`;
   }
   $("#solBody").innerHTML = body + `<p class="muted" style="margin-top:10px">Link dicek manual ${esc(S.dir.dicek)}. Syarat lengkap selalu cek di situs resmi.</p>`;
 }
@@ -1004,6 +1112,10 @@ function show(view, quiet = false) {
   if (view === "asisten") {
     setAiTab(S.aiTab || "cerita");
     if (S.touched) for (const id of ["#aiProv", "#kzProv"]) if (!$(id).value) $(id).value = S.sel;
+  }
+  if (view === "dashboard" && S.selKab && MAP.svg) {
+    if (S.level !== "kab") setLevel("kab");
+    else if (kabMode()) requestAnimationFrame(zoomFocus);
   }
   window.scrollTo({ top: 0 });
   maskot.onView(view, MASKOT_POSE[view], MASKOT_TOUR[view], quiet);
@@ -1466,6 +1578,13 @@ function bindUI() {
   $("#fRankProv").onchange = (e) => { S.rankProv = e.target.value; renderRanking(); };
   let qT;
   $("#rankSearch").oninput = (e) => { clearTimeout(qT); qT = setTimeout(() => { S.rankQuery = e.target.value; renderRanking(); }, 120); };
+  $("#solBody").addEventListener("change", (e) => {
+    if (e.target.id !== "solKec") return;
+    S.solKec = S.solKec || {};
+    S.solKec[e.target.dataset.kab] = e.target.value;
+    renderSolusi();
+    $("#solKec")?.focus();
+  });
   $("#fSolProv").onchange = (e) => { S.touched = true; S.sel = e.target.value; S.selKab = null; S.solDim = null; renderSolusi(); };
   $("#fDetProv").onchange = (e) => { S.touched = true; S.sel = e.target.value; S.selKab = null; S.solDim = null; renderDetail(); };
   $("#menuBtn").onclick = () => { const o = $("#nav").classList.toggle("open"); $("#menuBtn").setAttribute("aria-expanded", o); };

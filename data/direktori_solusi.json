@@ -73,6 +73,16 @@
   },
   {
    "dimensi": "kesehatan",
+   "layanan": "Cek Kesehatan Gratis (CKG)",
+   "fungsi": "Pemeriksaan kesehatan gratis di puskesmas. Daftar lewat aplikasi SATUSEHAT Mobile, WhatsApp Kemenkes, atau datang langsung membawa KTP/KK",
+   "link": "https://kemkes.go.id/id/how-to-register-for-free-health-checkups",
+   "kontak": "WhatsApp 0811-1050-0567",
+   "status": "aktif",
+   "catatan": "Jadwal dan kuota tiap puskesmas berbeda",
+   "id": "ckg"
+  },
+  {
+   "dimensi": "kesehatan",
    "layanan": "HALO Kemenkes",
    "fungsi": "Informasi dan pengaduan layanan kesehatan",
    "link": "https://kemkes.go.id",

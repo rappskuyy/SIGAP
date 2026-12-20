@@ -160,6 +160,13 @@ button { touch-action: manipulation; }
 .prov.outline { fill: transparent !important; stroke: #fff; stroke-width: 1.6; pointer-events: none; }
 .prov.outline.sel { stroke: var(--text-strong); stroke-width: 2.4; }
 .kab.sel { stroke: var(--text-strong); stroke-width: 2.4; }
+/* Kab/kota terpilih: sorotan di lapisan teratas; garis provinsinya jadi tipis putus-putus supaya tidak mengalahkan kab/kota */
+#hiLayer { pointer-events: none; }
+.kab-hi-halo { fill: none; stroke: #fff; stroke-width: 6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.kab-hi { fill: rgba(15, 42, 26, .10); stroke: #0E2417; stroke-width: 3; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.has-kab .prov.outline.sel { stroke: rgba(14, 36, 23, .55); stroke-width: 1.3; stroke-dasharray: 5 4; }
+.kab-pin-dot { fill: #0E2417; stroke: #fff; stroke-width: 2.5; }
+.kab-pin-label { paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
 .map-dot { fill: var(--text-strong); opacity: .55; }
 .map-dot.warn { fill: var(--chart-line); }
 .marker-ring { fill: #fff; stroke: var(--success); stroke-width: 2; }
@@ -758,3 +765,12 @@ textarea.input[aria-invalid="true"] { border-color: var(--danger); }
   .ai-page-bar > .tabs { padding-left: 0; }
 }
 .sim-live { position: sticky; top: -14px; z-index: 2; margin: -14px -16px 10px; padding: 8px 16px; background: #F2F8EE; border-bottom: 1px solid var(--border-soft); font-size: 12.5px; color: var(--text-strong); border-radius: 16px 16px 0 0; }
+/* Solusi khusus kab/kota */
+.lokal-h { padding: 12px 14px; border-radius: 14px; background: #F2F8EE; border: 1px solid var(--border-soft); margin-bottom: 6px; }
+.lokal-h h3 { margin: 0 0 4px; font-size: 15px; color: var(--text-strong); }
+.lokal-h p { margin: 0; font-size: 13px; line-height: 1.5; }
+.lokal-fakta { margin-top: 6px !important; color: var(--primary); font-weight: 500; }
+#solKec { margin: 4px 0 8px; }
+.lokal-tempat { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.tag.ok-tag { background: #DCF0DA; color: #1E6B35; }
+#dimTabs .tab small { font-size: 10px; opacity: .7; }
