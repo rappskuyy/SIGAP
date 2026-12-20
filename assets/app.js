@@ -462,7 +462,7 @@ function selectKab(id, zoom = true, point = false) {
   if (S.level !== "kab") setLevel("kab");
   renderDashboard();
   if (kabMode()) { if (zoom) zoomToKab(id); else if (provChanged) zoomToProv(k.prov); }
-  if (point && current === "dashboard") setTimeout(() => maskot.say(`${k.nama}: peringkat ${k.rankNas} dari 514 kab/kota, paling tertinggal di ${dimMeta(k.lemah).label.toLowerCase()}.`, "peta"), 400); // tanpa menunjuk peta: maskot tidak menutupi kab/kota yang kecil
+  if (point && current === "dashboard") setTimeout(() => maskot.say(`${k.nama}: peringkat ${k.rankNas} dari 514 kab/kota, paling tertinggal di ${dimMeta(k.lemah).label.toLowerCase()}.`, "peta", { el: MAP.svg?.querySelector(`.kab[data-kab="${id}"]`) }), 400);
 }
 function renderLens() {
   $("#lens").innerHTML = [["indeks", "Indeks"], ...DIMS.map((d) => [d.key, d.label])]
@@ -1622,8 +1622,6 @@ async function init() {
   S.sel = S.rows[0].kode;
   fillSelects(); bindUI(); renderLens(); renderWeights();
   initAsisten(); initLapor(); initSimulasi(); initKelayakan();
-  let scT;
-  addEventListener("scroll", () => { const m = $("#maskot"); m.classList.add("scrolling"); clearTimeout(scT); scT = setTimeout(() => m.classList.remove("scrolling"), 700); }, { passive: true });
   maskot.init({
     places: [...S.rows.map((r) => r.nama), ...S.kabRows.map((k) => `${k.nama}, ${S.byKode[k.prov].nama}`)],
     find: maskotFind,
