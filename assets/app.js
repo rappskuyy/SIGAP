@@ -318,13 +318,14 @@ function animateTo(k, tx, ty, dur = 320) {
   cancelAnimationFrame(MAP.anim);
   const from = { k: MAP.k, tx: MAP.tx, ty: MAP.ty };
   const to = (() => { const s = { ...MAP }; MAP.k = k; MAP.tx = tx; MAP.ty = ty; clampView(); const t = { k: MAP.k, tx: MAP.tx, ty: MAP.ty }; Object.assign(MAP, { k: s.k, tx: s.tx, ty: s.ty }); return t; })();
-  if (reduceMotion) { Object.assign(MAP, to); applyTransform(); return; }
+  if (reduceMotion) { Object.assign(MAP, to); applyTransform(); maskot.refresh(); return; }
   const t0 = performance.now();
   const step = (now) => {
     const p = Math.min(1, (now - t0) / dur), e = 1 - (1 - p) ** 3;
     MAP.k = from.k + (to.k - from.k) * e; MAP.tx = from.tx + (to.tx - from.tx) * e; MAP.ty = from.ty + (to.ty - from.ty) * e;
     applyTransform();
     if (p < 1) MAP.anim = requestAnimationFrame(step);
+    else maskot.refresh(); // maskot yang sedang menunjuk ikut ke posisi akhir wilayah
   };
   MAP.anim = requestAnimationFrame(step);
 }
@@ -452,7 +453,12 @@ function select(kode, point = false) {
   renderDashboard();
   if (kabMode()) zoomToProv(kode);
   const r = S.byKode[kode];
-  if (point && current === "dashboard") setTimeout(() => maskot.say(`${r.nama}: peringkat ${r.rank} dari 38, paling tertinggal di ${dimMeta(r.lemah).label.toLowerCase()}.`, "peta", { el: MAP.svg?.querySelector(`.prov[data-kode="${kode}"]`) }), kabMode() ? 380 : 0);
+  if (point && current === "dashboard") setTimeout(() => maskot.say(`${r.nama}: peringkat ${r.rank} dari 38, paling tertinggal di ${dimMeta(r.lemah).label.toLowerCase()}.`, "peta", { el: MAP.svg?.querySelector(`.prov[data-kode="${kode}"]`) }), kabMode() ? 520 : 0); // setelah zoom selesai
+}
+// Kab/kota yang sangat kecil di peta (mis. pulau-pulau) bisa tak punya luas: tunjuk labelnya saja.
+function kabTarget(id) {
+  const p = MAP.svg?.querySelector(`.kab[data-kab="${id}"]`);
+  return p && p.getBBox().width > 0.5 ? p : MAP.svg?.querySelector(".kab-pin") || p;
 }
 function selectKab(id, zoom = true, point = false) {
   const k = kabById(id);
@@ -462,7 +468,7 @@ function selectKab(id, zoom = true, point = false) {
   if (S.level !== "kab") setLevel("kab");
   renderDashboard();
   if (kabMode()) { if (zoom) zoomToKab(id); else if (provChanged) zoomToProv(k.prov); }
-  if (point && current === "dashboard") setTimeout(() => maskot.say(`${k.nama}: peringkat ${k.rankNas} dari 514 kab/kota, paling tertinggal di ${dimMeta(k.lemah).label.toLowerCase()}.`, "peta", { el: MAP.svg?.querySelector(`.kab[data-kab="${id}"]`) }), 400);
+  if (point && current === "dashboard") setTimeout(() => maskot.say(`${k.nama}: peringkat ${k.rankNas} dari 514 kab/kota, paling tertinggal di ${dimMeta(k.lemah).label.toLowerCase()}.`, "peta", { el: kabTarget(id) }), 560); // setelah zoom selesai
 }
 function renderLens() {
   $("#lens").innerHTML = [["indeks", "Indeks"], ...DIMS.map((d) => [d.key, d.label])]

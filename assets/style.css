@@ -379,7 +379,8 @@ input[type="range"] { width: 100%; accent-color: var(--primary); min-height: 32p
 .maskot.sleep .maskot-btn { --sc: .55; }
 .maskot.idle.mini .maskot-btn { --sc: .5; } /* tidak ada celah kosong: diam dalam ukuran kecil */
 .maskot.idle.peek .maskot-btn { --sc: .5; translate: 0 27.5%; } /* tetap menutupi: hanya kepala yang mengintip dari tepi bawah (55% dari tinggi kecil) */
-.maskot.idle.peek .maskot-btn:hover, .maskot.idle.peek .maskot-btn:focus-visible { translate: 0 0; }
+.maskot.idle.tuck .maskot-btn { --sc: .5; translate: 0 40%; } /* hanya ujung kepala yang terlihat */
+.maskot.idle.peek .maskot-btn:hover, .maskot.idle.tuck .maskot-btn:hover, .maskot.idle.tuck .maskot-btn:focus-visible, .maskot.idle.peek .maskot-btn:focus-visible { translate: 0 0; }
 .maskot-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
 .maskot-btn img { display: block; height: var(--mk-h); width: auto; transform-origin: 50% 100%; user-select: none; -webkit-user-drag: none; transition: opacity .13s ease; }
 .maskot-btn img.mk-fade { opacity: 0; }

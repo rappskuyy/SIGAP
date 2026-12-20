@@ -119,7 +119,7 @@ const HOME_X = 8; // tempat diam bawaan: pojok kiri bawah
 // Sebelum diam atau menunjuk, maskot "meraba" titik-titik di bawah badannya. Titik yang jatuh di atas teks,
 // tombol, kolom isian, gambar kecil, atau peta dihitung sebagai tabrakan. Posisi dengan tabrakan paling sedikit dipilih.
 const IDLE_SC = () => parseFloat(getComputedStyle(root).getPropertyValue("--mk-idle")) || 0.72;
-const MINI_SC = 0.5, PEEK = 0.55;
+const MINI_SC = 0.5, PEEK = 0.55, TUCK = 0.8;
 function contentAt(x, y) {
   if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return 0;
   for (const e of document.elementsFromPoint(x, y)) {
@@ -151,12 +151,11 @@ function overlap(x, y, w, h, sc = 1, avoid = [], drop = 0) {
 let homeSc = 0;
 function pickHome() {
   const w = W(), h = H(), y = innerHeight - h - 2, sc = IDLE_SC();
-  const xs = [HOME_X];
-  for (let x = HOME_X + w * 0.45; x < innerWidth - w - 8; x += w * 0.45) xs.push(x);
-  xs.push(innerWidth - w - 8);
+  const xs = [HOME_X, innerWidth - w - 8]; // hanya dua pojok bawah: rapi, tidak berpindah-pindah ke tengah
   let best = null;
   // 1) ukuran normal, 2) kecil, 3) kecil dan "mengintip" dari tepi bawah (hanya kepala terlihat)
-  for (const [lvl, s2, drop] of [[0, sc, 0], [1, MINI_SC, 0], [2, MINI_SC, PEEK]]) {
+  // 4) "bersembunyi": hanya ujung kepala yang terlihat di pojok, untuk layar HP yang penuh isi
+  for (const [lvl, s2, drop] of [[0, sc, 0], [1, MINI_SC, 0], [2, MINI_SC, PEEK], [3, MINI_SC, TUCK]]) {
     for (const x of xs) {
       const hits = overlap(x, y, w, h, s2, [], drop);
       // biaya = luas yang menutupi isi (titik kena x luas tiap titik); seri: pilih kiri dan ukuran lebih besar
@@ -169,6 +168,7 @@ function pickHome() {
   homeSc = best.lvl;
   root.classList.toggle("mini", homeSc === 1);
   root.classList.toggle("peek", homeSc === 2);
+  root.classList.toggle("tuck", homeSc === 3);
   return best.x;
 }
 // Isi di bawah maskot berubah saat scroll, ganti halaman, atau ukuran layar berubah: cari tempat diam lagi.
@@ -178,8 +178,12 @@ function rehomeSoon(ms = 260) {
   rehomeT = setTimeout(() => {
     if (off || away || mode !== "home" || bubble.classList.contains("show")) return;
     if (hovering || moveAnim) return rehomeSoon(400); // tunggu sampai berhenti jalan / kursor pergi
-    const was = homeX, wasMini = homeSc, nx = pickHome();
-    if (Math.abs(nx - was) > 4 || wasMini !== homeSc) { homeX = nx; goHome(true, false); }
+    // pindah hanya kalau tempat sekarang memang menutupi sesuatu
+    const w = W(), h = H(), y = innerHeight - h - 2;
+    const sc = homeSc === 0 ? IDLE_SC() : MINI_SC, drop = [0, 0, PEEK, TUCK][homeSc];
+    if (overlap(homeX, y, w, h, sc, [], drop) === 0) return;
+    const was = homeX, wasLvl = homeSc, nx = pickHome();
+    if (Math.abs(nx - was) > 4 || wasLvl !== homeSc) { homeX = nx; goHome(true, false); }
   }, ms);
 }
 function goHome(walk = true, rehome = true) {
@@ -199,8 +203,17 @@ function visible(el) {
 function clearFocus() { document.querySelectorAll(".mk-focus").forEach((e) => e.classList.remove("mk-focus")); }
 
 /** Berjalan ke samping elemen dan menunjuknya dengan tangan pose saat ini. */
+// Wilayah di peta bisa lebih besar dari kotak peta (terpotong). Pakai bagian yang terlihat saja,
+// dan maskot tetap berdiri di dalam kotak peta, tidak melorot ke bawah peta.
+const mapBox = (el) => (el.closest?.(".map-wrap") || el.ownerSVGElement?.closest?.(".map-wrap") || null)?.getBoundingClientRect() || null;
+function clipRect(r, b) {
+  if (!b) return r;
+  const left = Math.max(r.left, b.left), right = Math.min(r.right, b.right), top = Math.max(r.top, b.top), bottom = Math.min(r.bottom, b.bottom);
+  return right > left && bottom > top ? { left, right, top, bottom, width: right - left, height: bottom - top } : r;
+}
 function anchor(el, walk = true) {
-  const r = el.getBoundingClientRect(), w = W(), h = H(), P = POSE[pose];
+  const box = mapBox(el), w = W(), h = H(), P = POSE[pose];
+  const r = clipRect(el.getBoundingClientRect(), box);
   const cy = r.top + Math.min(r.height / 2, 46);
   // sisi pilihan: tangan menunjuk ke arah elemen
   const fitsLeft = r.left - w * 0.9 > 4, fitsRight = r.right + w * 0.9 < innerWidth - 4;
@@ -211,6 +224,10 @@ function anchor(el, walk = true) {
     let y = cy - P.hand[1] * h;
     // elemen selebar layar (mis. di HP): berdiri di pojok bawahnya
     if (!fitsLeft && !fitsRight) { x = side === "left" ? r.left + 4 : r.right - w - 4; y = Math.min(r.bottom, innerHeight) - h * 0.85; }
+    if (box) { // tetap di dalam kotak peta
+      x = Math.max(box.left - w * 0.15, Math.min(box.right - w * 0.85, x));
+      y = Math.max(box.top - h * 0.3, Math.min(box.bottom - h, y));
+    }
     x = Math.max(4, Math.min(innerWidth - w - 4, x));
     y = Math.max(topLimit() - h * 0.25, Math.min(innerHeight - h - 2, y));
     return { x, y, flip };
@@ -441,6 +458,11 @@ export function init(c) {
   setTimeout(() => ("requestIdleCallback" in window ? requestIdleCallback : setTimeout)(() => Object.keys(POSE).forEach(load)), 2500);
 }
 export { pointAt };
+/** Dipanggil setelah peta selesai zoom/geser: posisi yang ditunjuk ikut berpindah. */
+export function refresh() {
+  if (off || away || mode !== "anchor" || !target) return;
+  if (visible(target)) anchor(target, true); else goHome();
+}
 function emit() { dispatchEvent(new CustomEvent("maskot:state", { detail: { on: !off } })); }
 export const isEnabled = () => !off;
 /** Nyalakan / matikan maskot. Pilihan diingat di perangkat ini. */
