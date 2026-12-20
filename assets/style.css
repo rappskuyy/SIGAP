@@ -371,6 +371,7 @@ input[type="range"] { width: 100%; accent-color: var(--primary); min-height: 32p
 .maskot { --mk-h: 150px; position: fixed; left: 0; top: 0; z-index: 35; pointer-events: none; will-change: transform; }
 .maskot[data-state="hidden"] { visibility: hidden; }
 .maskot[data-state="off"] { display: none; }
+.maskot.away { display: none; } /* halaman tanpa maskot */
 .maskot { --mk-idle: .72; }
 .maskot-btn { --fx: 1; --sc: 1; position: relative; pointer-events: auto; display: block; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 20px; filter: drop-shadow(0 6px 10px rgba(31, 58, 44, .2)); -webkit-tap-highlight-color: transparent; transform: scaleX(var(--fx)) scale(var(--sc)); transform-origin: 50% 100%; transition: transform .45s var(--ease); }
 .maskot-btn.face-left { --fx: -1; }
@@ -774,4 +775,4 @@ textarea.input[aria-invalid="true"] { border-color: var(--danger); }
 .tag.ok-tag { background: #DCF0DA; color: #1E6B35; }
 #dimTabs .tab small { font-size: 10px; opacity: .7; }
 /* Layar sempit: beri ruang di ujung halaman supaya isi terakhir bisa digulir ke atas maskot */
-@media (max-width: 980px) { body:has(#maskot[data-state="on"]) main { padding-bottom: 72px; } }
+@media (max-width: 980px) { body:has(#maskot[data-state="on"]:not(.away)) main { padding-bottom: 72px; } }

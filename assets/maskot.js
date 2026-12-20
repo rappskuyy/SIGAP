@@ -29,7 +29,7 @@ const extra = bubble.querySelector(".maskot-extra");
 const closeBtn = bubble.querySelector(".maskot-x");
 
 let pose = "sapa", mode = "hidden", target = null, pos = { x: 12, y: innerHeight }, homeX = 12;
-let hideTimer = 0, typeTimer = 0, hovering = false, sleeping = false;
+let hideTimer = 0, typeTimer = 0, hovering = false, sleeping = false, away = false; // away = halaman ini tanpa maskot
 // Maskot bisa dimatikan pengguna; pilihan disimpan di perangkat ini.
 const OFF_KEY = "maskot-off";
 let off = false;
@@ -176,7 +176,7 @@ let rehomeT = 0;
 function rehomeSoon(ms = 260) {
   clearTimeout(rehomeT);
   rehomeT = setTimeout(() => {
-    if (off || mode !== "home" || bubble.classList.contains("show")) return;
+    if (off || away || mode !== "home" || bubble.classList.contains("show")) return;
     if (hovering || moveAnim) return rehomeSoon(400); // tunggu sampai berhenti jalan / kursor pergi
     const was = homeX, wasMini = homeSc, nx = pickHome();
     if (Math.abs(nx - was) > 4 || wasMini !== homeSc) { homeX = nx; goHome(true, false); }
@@ -244,7 +244,7 @@ function pointAt(el, { scroll = true } = {}) {
 let raf = 0;
 const follow = () => {
   cancelAnimationFrame(raf);
-  if (off) return;
+  if (off || away) return;
   raf = requestAnimationFrame(() => {
     if (mode === "anchor" && target && visible(target)) anchor(target, false);
     else if (mode === "home") {
@@ -302,7 +302,7 @@ function scheduleHide(ms) {
   }, ms);
 }
 function open(text, { p, el, stay = false, html = "" } = {}) {
-  if (off) return;
+  if (off || away) return;
   sleeping = false; root.classList.remove("sleep", "idle");
   const my = ++seq;
   clearTimeout(hideTimer); clearInterval(typeTimer);
@@ -410,7 +410,13 @@ export function onView(view, p, steps, quiet = false) {
   seq++;
   clearTimeout(hideTimer);
   bubble.classList.remove("show");
+  // Maskot hanya tampil di halaman yang didaftarkan (cfg.views); di halaman lain disembunyikan.
+  const wasAway = away;
+  away = Array.isArray(cfg.views) && !cfg.views.includes(view);
+  root.classList.toggle("away", away);
+  if (away) { clearFocus(); target = null; mode = "home"; return; }
   if (off) return;
+  if (wasAway) { setPose("sapa"); goHome(false); rehomeSoon(450); return; }
   if (quiet) { seen.add(view); return; }
   // Diam di pojok: tidak ganti pose, tidak melompat. Tur hanya kalau dipilih dari menu maskot.
   if (mode !== "anchor" || !visible(target)) { setPose("sapa"); goHome(false); rehomeSoon(450); } // tunggu halaman baru selesai digambar

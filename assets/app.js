@@ -1623,6 +1623,7 @@ async function init() {
   fillSelects(); bindUI(); renderLens(); renderWeights();
   initAsisten(); initLapor(); initSimulasi(); initKelayakan();
   maskot.init({
+    views: ["beranda", "dashboard", "asisten"], // maskot hanya di Beranda, Peta, dan Asisten AI
     places: [...S.rows.map((r) => r.nama), ...S.kabRows.map((k) => `${k.nama}, ${S.byKode[k.prov].nama}`)],
     find: maskotFind,
     actions: [
