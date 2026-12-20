@@ -113,7 +113,16 @@ function fitBubble() {
 let wantFlip = false, arriveAt = 0, pending = false, seq = 0;
 function faceTarget() { btn.classList.toggle("face-left", wantFlip); }
 
-const HOME_X = 8; // tempat diam bawaan: pojok kiri bawah
+const HOME_X = 16; // tempat diam bawaan: pojok kiri bawah, sejajar tepi kartu
+// Jarak kaki maskot dari tepi bawah layar: tidak mepet, dan berdiri di atas footer kalau footer terlihat.
+function homeGap(lvl = homeSc) {
+  if (lvl >= 2) return 0; // mode mengintip memang menempel tepi bawah
+  let g = innerWidth > 680 ? 18 : 12;
+  const f = document.querySelector(".foot")?.getBoundingClientRect();
+  if (f && f.height && f.top < innerHeight && f.bottom > 0) g = Math.max(g, innerHeight - f.top + 8);
+  return Math.min(g, innerHeight * 0.2);
+}
+const homeY = (lvl) => innerHeight - H() - homeGap(lvl);
 
 // ---------- hindari menutupi teks ----------
 // Sebelum diam atau menunjuk, maskot "meraba" titik-titik di bawah badannya. Titik yang jatuh di atas teks,
@@ -150,14 +159,14 @@ function overlap(x, y, w, h, sc = 1, avoid = [], drop = 0) {
 }
 let homeSc = 0;
 function pickHome() {
-  const w = W(), h = H(), y = innerHeight - h - 2, sc = IDLE_SC();
-  const xs = [HOME_X, innerWidth - w - 8]; // hanya dua pojok bawah: rapi, tidak berpindah-pindah ke tengah
+  const w = W(), h = H(), sc = IDLE_SC();
+  const xs = [HOME_X - w * (1 - sc) / 2, innerWidth - w * (1 + sc) / 2 - HOME_X]; // tepi gambar (setelah diperkecil) 16px dari tepi layar // hanya dua pojok bawah: rapi, tidak berpindah-pindah ke tengah
   let best = null;
   // 1) ukuran normal, 2) kecil, 3) kecil dan "mengintip" dari tepi bawah (hanya kepala terlihat)
   // 4) "bersembunyi": hanya ujung kepala yang terlihat di pojok, untuk layar HP yang penuh isi
   for (const [lvl, s2, drop] of [[0, sc, 0], [1, MINI_SC, 0], [2, MINI_SC, PEEK], [3, MINI_SC, TUCK]]) {
     for (const x of xs) {
-      const hits = overlap(x, y, w, h, s2, [], drop);
+      const hits = overlap(x, homeY(lvl), w, h, s2, [], drop);
       // biaya = luas yang menutupi isi (titik kena x luas tiap titik); seri: pilih kiri dan ukuran lebih besar
       const foot = s2 * s2 * (1 - drop); // luas yang terlihat; kalau semua tempat kena, pilih jejak terkecil
       const cost = (hits / 30) * s2 * s2 + foot * 0.05 + (x - HOME_X) / innerWidth * 0.02;
@@ -180,7 +189,7 @@ function rehomeSoon(ms = 260) {
     if (hovering || moveAnim) return rehomeSoon(400); // tunggu sampai berhenti jalan / kursor pergi
     if (docked || dockSpot()) { goHome(true, true); return; }
     // pindah hanya kalau tempat sekarang memang menutupi sesuatu
-    const w = W(), h = H(), y = innerHeight - h - 2;
+    const w = W(), h = H(), y = homeY();
     const sc = homeSc === 0 ? IDLE_SC() : MINI_SC, drop = [0, 0, PEEK, TUCK][homeSc];
     if (overlap(homeX, y, w, h, sc, [], drop) === 0) return;
     const was = homeX, wasLvl = homeSc, nx = pickHome();
@@ -212,7 +221,7 @@ function goHome(walk = true, rehome = true) {
   }
   if (rehome) homeX = pickHome();
   wantFlip = homeX + W() / 2 > innerWidth / 2; // menghadap ke tengah layar
-  place(homeX, innerHeight - H() - 2, { walk });
+  place(homeX, homeY(), { walk });
   if (!walking()) faceTarget();
 }
 
