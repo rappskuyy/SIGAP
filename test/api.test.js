@@ -23,6 +23,24 @@ test("asisten: menolak pesan terlalu pendek", async () => {
   assert.equal(r.status, 400);
 });
 
+test("asisten: AI gagal -> tetap ada rekomendasi dari direktori (mode cadangan), tanpa nama variabel internal", async () => {
+  const { AIError } = await import("../lib/ai.js");
+  const r = await call(asisten(async () => { throw new AIError("Asisten AI sedang tidak tersedia.", 503, "KOBOILLM_API_KEY kosong"); }),
+    { body: { pesan: "Saya lulusan SMK, sudah 6 bulan menganggur, ingin ikut pelatihan kerja gratis.", provinsi: "NTT" } });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.mode, "cadangan");
+  assert.equal(r.json.relevan, true);
+  assert.ok(r.json.rekomendasi.length >= 1);
+  assert.ok(r.json.rekomendasi.every((x) => x.link === null || x.link.startsWith("https://")));
+  assert.equal(JSON.stringify(r.json).includes("KOBOILLM"), false);
+});
+
+test("asisten cadangan: pesan tanpa kata kunci -> tidak relevan", async () => {
+  const { cadangan } = await import("../lib/cadangan.js");
+  assert.equal(cadangan("halo apa kabar semuanya hari ini").relevan, false);
+  assert.deepEqual(cadangan("atap rumah bocor dan tidak ada jamban").dimensi, ["rumah"]);
+});
+
 test("asisten: link diambil dari direktori, id palsu dari AI dibuang", async () => {
   let prompt;
   const fakeAI = async (p) => {
@@ -153,7 +171,7 @@ test("KoboiLLM: kuota habis (429) -> AIError 503, tanpa key -> 500", async () =>
   process.env.KOBOILLM_API_KEY = "kunci-uji";
   await assert.rejects(askJSON(askArgs, async () => jsonRes(429, { error: { message: "quota" } })), (e) => e instanceof GErr && e.status === 503);
   delete process.env.KOBOILLM_API_KEY;
-  await assert.rejects(askJSON(askArgs, async () => { throw new Error("tidak boleh dipanggil"); }), (e) => e.status === 500);
+  await assert.rejects(askJSON(askArgs, async () => { throw new Error("tidak boleh dipanggil"); }), (e) => e.status === 503 && !/KOBOILLM/.test(e.message));
 });
 
 test("KoboiLLM: JSON yang tidak valid ditolak", async () => {

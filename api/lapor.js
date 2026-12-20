@@ -48,7 +48,7 @@ export function createHandler(ask = askJSON, fetchImpl = (...a) => fetch(...a)) 
     const cerita = cleanText(body.cerita, 1500);
     if (!prov) return send(res, 400, { error: "Pilih provinsi." });
     if (cerita.length < 20) return send(res, 400, { error: "Ceritakan kejadiannya minimal 20 karakter." });
-    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return send(res, 500, { error: "Penyimpanan laporan Supabase belum dikonfigurasi." });
+    if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) { console.error("[lapor] SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY belum diisi"); return send(res, 503, { error: "Fitur lapor sedang tidak tersedia. Coba lagi nanti, atau kirim langsung lewat lapor.go.id.", belum_aktif: true }); }
 
     let ai;
     try {
@@ -60,7 +60,8 @@ export function createHandler(ask = askJSON, fetchImpl = (...a) => fetch(...a)) 
       });
     } catch (e) {
       // Tanpa AI, laporan tidak disimpan: data mentah bisa berisi data pribadi.
-      return send(res, e instanceof AIError ? e.status : 500, { error: e.message || "Terjadi kesalahan." });
+      if (e instanceof AIError) console.error("[lapor] AI gagal:", e.detail || e.message);
+      return send(res, e instanceof AIError ? e.status : 500, { error: e instanceof AIError ? e.message : "Terjadi kesalahan. Coba lagi nanti." });
     }
     if (!ai.valid) return send(res, 422, { error: "Laporan tidak bisa diterima (terdeteksi spam atau tidak sesuai ketentuan)." });
 
@@ -103,7 +104,7 @@ export function createHandler(ask = askJSON, fetchImpl = (...a) => fetch(...a)) 
 }
 
 async function ringkasan(res, fetchImpl) {
-  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return send(res, 500, { error: "Penyimpanan laporan Supabase belum dikonfigurasi." });
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) { console.error("[lapor] SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY belum diisi"); return send(res, 503, { error: "Suara Warga belum aktif.", belum_aktif: true }); }
   if (cache.data && Date.now() - cache.at < 5 * 60 * 1000) return send(res, 200, cache.data);
   try {
     const r = await fetchImpl(`${SUPABASE_URL}/rest/v1/rpc/get_laporan_summary`, {

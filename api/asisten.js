@@ -3,6 +3,7 @@
 // AI hanya MEMILIH id layanan dari direktori resmi. Link dan kontak diambil dari
 // direktori di server, bukan ditulis AI, jadi AI tidak bisa mengarang link.
 import { askJSON, AIError } from "../lib/ai.js";
+import { cadangan } from "../lib/cadangan.js";
 import { NASIONAL, DIMENSI, DINAS_DIMENSI, findProv, rateLimited, cleanText, send, readBody } from "../lib/util.js";
 
 const IDS = NASIONAL.map((s) => s.id);
@@ -59,7 +60,7 @@ export function createHandler(ask = askJSON) {
     if (pesan.length < 10) return send(res, 400, { error: "Ceritakan kondisimu minimal 10 karakter." });
     const prov = findProv(body.provinsi);
 
-    let out;
+    let out, mode = "ai";
     try {
       out = await ask({
         system: SYSTEM,
@@ -68,7 +69,10 @@ export function createHandler(ask = askJSON) {
         maxTokens: 1500,
       });
     } catch (e) {
-      return send(res, e instanceof AIError ? e.status : 500, { error: e.message || "Terjadi kesalahan." });
+      // AI mati, kuota habis, atau salah konfigurasi: tetap beri rekomendasi dari direktori resmi.
+      console.error("[asisten] AI gagal, pakai cadangan:", e instanceof AIError ? e.detail || e.message : e);
+      out = { ...cadangan(pesan), pesan_tambahan: "" };
+      mode = "cadangan";
     }
 
     // Gabungkan pilihan AI dengan data resmi dari direktori (link & kontak dari server).
@@ -90,15 +94,16 @@ export function createHandler(ask = askJSON) {
     }
 
     return send(res, 200, {
+      mode,
       relevan: Boolean(out.relevan),
       dimensi: (out.dimensi || []).filter((x) => DIMENSI.includes(x)),
       ringkasan: String(out.ringkasan || ""),
       rekomendasi,
       dinas,
       provinsi: prov ? { kode: prov.kode, nama: prov.nama, portal: prov.portal, catatan: prov.catatan || null } : null,
-      pesan_tambahan: String(out.pesan_tambahan || ""),
+      pesan_tambahan: String(out.pesan_tambahan || (mode === "cadangan" && !out.relevan ? "Ceritakan kebutuhanmu lebih jelas, misalnya soal pekerjaan, sekolah, berobat, atau rumah." : "")),
       pengaduan: NASIONAL.find((s) => s.id === "lapor"),
-      catatan: "Jawaban dibuat AI dan bisa keliru. Selalu cek informasi di situs resmi.",
+      catatan: mode === "cadangan" ? "Asisten AI sedang tidak tersedia, jadi daftar ini dipilih otomatis dari direktori layanan resmi berdasarkan kata kunci. Selalu cek syarat di situs resmi." : "Jawaban dibuat AI dan bisa keliru. Selalu cek informasi di situs resmi.",
     });
   };
 }

@@ -1,0 +1,27 @@
+{
+  "dicek": "20 Desember 2026",
+  "catatan": "Direktori layanan tingkat kab/kota. Setiap link dibuka dan dicek manual. Baru tersedia untuk sebagian kab/kota (uji coba); kab/kota lain memakai tombol pencarian.",
+  "kab": {
+    "JBR-1": {
+      "nama": "Kab. Bogor",
+      "portal": "https://bogorkab.go.id",
+      "dinkes": "https://dinkes.bogorkab.go.id",
+      "dinsos": "https://dinsos.bogorkab.go.id",
+      "naker": "https://disnaker.bogorkab.go.id",
+      "disdik": "https://disdik.bogorkab.go.id",
+      "perkim": "https://dpkpp.bogorkab.go.id",
+      "fakta": {
+        "kesehatan": "Dinas Kesehatan Kab. Bogor mengelola 101 puskesmas di 40 kecamatan, jadi CKG dan imunisasi bisa dilayani di puskesmas kecamatanmu."
+      },
+      "layanan": [
+        {
+          "dimensi": "kerja",
+          "layanan": "Bogor Career Center (Disnaker Kab. Bogor)",
+          "fungsi": "Lengkapi profil untuk membuat Kartu Pencari Kerja (AK-1) dan pantau info bursa kerja daerah",
+          "link": "https://bogorcareercenter.bogorkab.go.id",
+          "status": "aktif"
+        }
+      ]
+    }
+  }
+}
