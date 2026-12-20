@@ -66,7 +66,7 @@ export function createHandler(ask = askJSON) {
         system: SYSTEM,
         user: `Provinsi warga: ${prov ? prov.nama : "tidak disebutkan"}\n<cerita>\n${pesan}\n</cerita>`,
         schema: SCHEMA,
-        maxTokens: 1500,
+        maxTokens: 4096, // model Gemini bisa memakai token untuk "berpikir" sebelum menjawab
       });
     } catch (e) {
       // AI mati, kuota habis, atau salah konfigurasi: tetap beri rekomendasi dari direktori resmi.

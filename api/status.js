@@ -14,7 +14,7 @@ async function cekAI() {
       system: "Jawab singkat.",
       user: "Balas dengan JSON {\"ok\": true}.",
       schema: { type: "object", additionalProperties: false, required: ["ok"], properties: { ok: { type: "boolean" } } },
-      maxTokens: 50,
+      maxTokens: 400,
     });
     return { ok: out?.ok === true, ms: Date.now() - t0 };
   } catch (e) {

@@ -56,7 +56,7 @@ export function createHandler(ask = askJSON, fetchImpl = (...a) => fetch(...a)) 
         system: SYSTEM,
         user: `Provinsi: ${prov.nama}\nKabupaten/kota: ${kabkota || "-"}\n<laporan>\n${cerita}\n</laporan>`,
         schema: SCHEMA,
-        maxTokens: 2500,
+        maxTokens: 4096,
       });
     } catch (e) {
       // Tanpa AI, laporan tidak disimpan: data mentah bisa berisi data pribadi.
