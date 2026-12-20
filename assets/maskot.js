@@ -92,8 +92,17 @@ function fitBubble() {
   const right = innerWidth - (pos.x + w + 6) - 8, left = pos.x - 6 - 8;
   bubble.classList.remove("left", "mk-above", "mk-under");
   bubble.style.left = "";
-  if (bw > right && bw <= left) bubble.classList.add("left");
-  else if (bw > right) {
+  // saat menunjuk: balon jangan menutupi yang ditunjuk (mis. kab/kota dan labelnya di peta)
+  let block = { right: false, left: false };
+  if (mode === "anchor" && target?.isConnected) {
+    const bh = bubble.offsetHeight || 70, by1 = pos.y + H() * 0.4, by0 = by1 - bh;
+    const rs = [target.getBoundingClientRect(), ...extraAvoid()];
+    const hit = (x0, x1) => rs.some((r) => x0 < r.right && x1 > r.left && by0 < r.bottom && by1 > r.top);
+    block = { right: hit(pos.x + w + 6, pos.x + w + 6 + bw), left: hit(pos.x - 6 - bw, pos.x - 6) };
+  }
+  const okR = bw <= right && !block.right, okL = bw <= left && !block.left;
+  if (!okR && okL) bubble.classList.add("left");
+  else if (!okR && (bw > right || block.right)) {
     bubble.classList.add("mk-above");
     const tw = Math.min(bubble.offsetWidth || bw, innerWidth - 16);
     bubble.style.left = Math.round(Math.max(8 - pos.x, Math.min((w - tw) / 2, innerWidth - 8 - pos.x - tw))) + "px";
@@ -104,8 +113,75 @@ function fitBubble() {
 let wantFlip = false, arriveAt = 0, pending = false, seq = 0;
 function faceTarget() { btn.classList.toggle("face-left", wantFlip); }
 
-const HOME_X = 8; // tempat diam: pojok kiri bawah
-const pickHome = () => HOME_X;
+const HOME_X = 8; // tempat diam bawaan: pojok kiri bawah
+
+// ---------- hindari menutupi teks ----------
+// Sebelum diam atau menunjuk, maskot "meraba" titik-titik di bawah badannya. Titik yang jatuh di atas teks,
+// tombol, kolom isian, gambar kecil, atau peta dihitung sebagai tabrakan. Posisi dengan tabrakan paling sedikit dipilih.
+const IDLE_SC = () => parseFloat(getComputedStyle(root).getPropertyValue("--mk-idle")) || 0.72;
+const MINI_SC = 0.5, PEEK = 0.55;
+function contentAt(x, y) {
+  if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return 0;
+  for (const e of document.elementsFromPoint(x, y)) {
+    if (root.contains(e)) continue;
+    if (e.closest("svg")) return 1;
+    if (e.matches("input, select, textarea, button, video, canvas")) return 1;
+    if (e.tagName === "IMG") { const r = e.getBoundingClientRect(); return r.width * r.height < innerWidth * innerHeight * 0.25 ? 1 : 0; } // foto latar tidak dihitung
+    for (const n of e.childNodes) {
+      if (n.nodeType !== 3 || !n.textContent.trim()) continue;
+      const rg = document.createRange(); rg.selectNodeContents(n);
+      for (const r of rg.getClientRects()) if (x >= r.left - 2 && x <= r.right + 2 && y >= r.top - 2 && y <= r.bottom + 2) return 1;
+    }
+    return 0; // elemen teratas tanpa teks di titik ini (latar kartu, celah)
+  }
+  return 0;
+}
+/** Jumlah tabrakan bila maskot (lebar w, tinggi h, posisi x,y sebelum skala) tampil dengan skala sc. */
+function overlap(x, y, w, h, sc = 1, avoid = [], drop = 0) {
+  const vw = w * sc, vh = h * sc, left = x + (w - vw) / 2, top = y + h - vh + vh * drop; // skala dari tengah bawah; drop = bagian yang turun ke bawah layar
+  let n = 0;
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) {
+    const px = left + vw * (0.18 + 0.64 * (i / 4)), py = top + vh * (0.08 + 0.88 * (j / 5)); // badan, bukan sudut kosong gambar
+    if (py > innerHeight) continue; // bagian di bawah tepi layar tidak menutupi apa pun
+    n += contentAt(px, py);
+    for (const r of avoid) if (px >= r.left && px <= r.right && py >= r.top && py <= r.bottom) n += 3;
+  }
+  return n;
+}
+let homeSc = 0;
+function pickHome() {
+  const w = W(), h = H(), y = innerHeight - h - 2, sc = IDLE_SC();
+  const xs = [HOME_X];
+  for (let x = HOME_X + w * 0.45; x < innerWidth - w - 8; x += w * 0.45) xs.push(x);
+  xs.push(innerWidth - w - 8);
+  let best = null;
+  // 1) ukuran normal, 2) kecil, 3) kecil dan "mengintip" dari tepi bawah (hanya kepala terlihat)
+  for (const [lvl, s2, drop] of [[0, sc, 0], [1, MINI_SC, 0], [2, MINI_SC, PEEK]]) {
+    for (const x of xs) {
+      const hits = overlap(x, y, w, h, s2, [], drop);
+      // biaya = luas yang menutupi isi (titik kena x luas tiap titik); seri: pilih kiri dan ukuran lebih besar
+      const foot = s2 * s2 * (1 - drop); // luas yang terlihat; kalau semua tempat kena, pilih jejak terkecil
+      const cost = (hits / 30) * s2 * s2 + foot * 0.05 + (x - HOME_X) / innerWidth * 0.02;
+      if (!best || cost < best.cost) best = { x, cost, hits, lvl };
+    }
+    if (best.hits === 0) break;
+  }
+  homeSc = best.lvl;
+  root.classList.toggle("mini", homeSc === 1);
+  root.classList.toggle("peek", homeSc === 2);
+  return best.x;
+}
+// Isi di bawah maskot berubah saat scroll, ganti halaman, atau ukuran layar berubah: cari tempat diam lagi.
+let rehomeT = 0;
+function rehomeSoon(ms = 260) {
+  clearTimeout(rehomeT);
+  rehomeT = setTimeout(() => {
+    if (off || mode !== "home" || bubble.classList.contains("show")) return;
+    if (hovering || moveAnim) return rehomeSoon(400); // tunggu sampai berhenti jalan / kursor pergi
+    const was = homeX, wasMini = homeSc, nx = pickHome();
+    if (Math.abs(nx - was) > 4 || wasMini !== homeSc) { homeX = nx; goHome(true, false); }
+  }, ms);
+}
 function goHome(walk = true, rehome = true) {
   mode = "home"; target = null; clearFocus();
   root.classList.add("idle");
@@ -128,17 +204,29 @@ function anchor(el, walk = true) {
   const cy = r.top + Math.min(r.height / 2, 46);
   // sisi pilihan: tangan menunjuk ke arah elemen
   const fitsLeft = r.left - w * 0.9 > 4, fitsRight = r.right + w * 0.9 < innerWidth - 4;
-  let side = P.dir === 1 ? (fitsLeft || !fitsRight ? "left" : "right") : (fitsRight || !fitsLeft ? "right" : "left");
-  const flip = (side === "left" && P.dir === -1) || (side === "right" && P.dir === 1);
-  const hx = flip ? 1 - P.hand[0] : P.hand[0];
-  let x = side === "left" ? r.left + 6 - hx * w : r.right - 6 - hx * w;
-  let y = cy - P.hand[1] * h;
-  // elemen selebar layar (mis. di HP): berdiri di pojok bawahnya
-  if (!fitsLeft && !fitsRight) { x = side === "left" ? r.left + 4 : r.right - w - 4; y = Math.min(r.bottom, innerHeight) - h * 0.85; }
-  wantFlip = flip;
-  place(x, y, { walk });
+  const at = (side) => {
+    const flip = (side === "left" && P.dir === -1) || (side === "right" && P.dir === 1);
+    const hx = flip ? 1 - P.hand[0] : P.hand[0];
+    let x = side === "left" ? r.left + 6 - hx * w : r.right - 6 - hx * w;
+    let y = cy - P.hand[1] * h;
+    // elemen selebar layar (mis. di HP): berdiri di pojok bawahnya
+    if (!fitsLeft && !fitsRight) { x = side === "left" ? r.left + 4 : r.right - w - 4; y = Math.min(r.bottom, innerHeight) - h * 0.85; }
+    x = Math.max(4, Math.min(innerWidth - w - 4, x));
+    y = Math.max(topLimit() - h * 0.25, Math.min(innerHeight - h - 2, y));
+    return { x, y, flip };
+  };
+  // sisi yang tidak menutupi elemen yang ditunjuk dan teks di sekitarnya
+  const avoid = [r, ...extraAvoid()];
+  const pref = P.dir === 1 ? (fitsLeft || !fitsRight ? "left" : "right") : (fitsRight || !fitsLeft ? "right" : "left");
+  const other = pref === "left" ? "right" : "left";
+  const a = at(pref), b = at(other);
+  const pick = overlap(b.x, b.y, w, h, 1, avoid) + 1 < overlap(a.x, a.y, w, h, 1, avoid) ? b : a;
+  wantFlip = pick.flip;
+  place(pick.x, pick.y, { walk });
 }
 
+// label kab/kota terpilih di peta juga tidak boleh tertutup
+const extraAvoid = () => [...document.querySelectorAll(".kab-pin")].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
 function pointAt(el, { scroll = true } = {}) {
   if (!visible(el)) return goHome();
   mode = "anchor"; target = el; clearFocus();
@@ -161,6 +249,7 @@ const follow = () => {
     if (mode === "anchor" && target && visible(target)) anchor(target, false);
     else if (mode === "home") {
       goHome(false, false);
+      rehomeSoon();
     }
   });
 };
@@ -324,7 +413,7 @@ export function onView(view, p, steps, quiet = false) {
   if (off) return;
   if (quiet) { seen.add(view); return; }
   // Diam di pojok: tidak ganti pose, tidak melompat. Tur hanya kalau dipilih dari menu maskot.
-  if (mode !== "anchor" || !visible(target)) { setPose("sapa"); goHome(false); }
+  if (mode !== "anchor" || !visible(target)) { setPose("sapa"); goHome(false); rehomeSoon(450); } // tunggu halaman baru selesai digambar
 }
 export function init(c) {
   cfg = { ...cfg, ...c };
@@ -338,6 +427,10 @@ export function init(c) {
   apply();
   root.dataset.state = off ? "off" : "on";
   if (!off) goHome(); // langsung muncul di pojok kiri bawah; tidak jalan-jalan sendiri
+  // isi halaman berubah (filter, tab, hasil pencarian): cek lagi apakah maskot menutupi sesuatu
+  const main = document.querySelector("main");
+  if (main && "MutationObserver" in window) new MutationObserver(() => rehomeSoon(500)).observe(main, { childList: true, subtree: true, characterData: true });
+  setTimeout(() => rehomeSoon(0), 1200); // setelah foto dan data pertama termuat
   emit();
   setTimeout(() => ("requestIdleCallback" in window ? requestIdleCallback : setTimeout)(() => Object.keys(POSE).forEach(load)), 2500);
 }

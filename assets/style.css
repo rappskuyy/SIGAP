@@ -376,6 +376,9 @@ input[type="range"] { width: 100%; accent-color: var(--primary); min-height: 32p
 .maskot-btn.face-left { --fx: -1; }
 .maskot.idle .maskot-btn { --sc: var(--mk-idle); }
 .maskot.sleep .maskot-btn { --sc: .55; }
+.maskot.idle.mini .maskot-btn { --sc: .5; } /* tidak ada celah kosong: diam dalam ukuran kecil */
+.maskot.idle.peek .maskot-btn { --sc: .5; translate: 0 27.5%; } /* tetap menutupi: hanya kepala yang mengintip dari tepi bawah (55% dari tinggi kecil) */
+.maskot.idle.peek .maskot-btn:hover, .maskot.idle.peek .maskot-btn:focus-visible { translate: 0 0; }
 .maskot-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
 .maskot-btn img { display: block; height: var(--mk-h); width: auto; transform-origin: 50% 100%; user-select: none; -webkit-user-drag: none; transition: opacity .13s ease; }
 .maskot-btn img.mk-fade { opacity: 0; }
@@ -700,10 +703,6 @@ input[type="range"] { width: 100%; accent-color: var(--primary); min-height: 32p
 /* U6 */
 .field-err { margin: 2px 0 0; font-size: 12px; color: #B4322B; }
 textarea.input[aria-invalid="true"] { border-color: var(--danger); }
-/* U1: maskot tidak menutupi konten */
-.maskot.idle:not(:hover):not(:focus-within) { opacity: .55; transition: opacity .3s; }
-.maskot.scrolling { opacity: .12 !important; transition: opacity .15s; }
-.maskot:has(.maskot-bubble.show) { opacity: 1 !important; }
 /* U3: kerangka saat memuat */
 @keyframes skel { 0% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
 .skel { border-radius: 14px; background: linear-gradient(100deg, #EAF1E6 30%, #F6FAF3 50%, #EAF1E6 70%); background-size: 240% 100%; animation: skel 1.4s linear infinite; }
@@ -774,3 +773,5 @@ textarea.input[aria-invalid="true"] { border-color: var(--danger); }
 .lokal-tempat { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
 .tag.ok-tag { background: #DCF0DA; color: #1E6B35; }
 #dimTabs .tab small { font-size: 10px; opacity: .7; }
+/* Layar sempit: beri ruang di ujung halaman supaya isi terakhir bisa digulir ke atas maskot */
+@media (max-width: 980px) { body:has(#maskot[data-state="on"]) main { padding-bottom: 72px; } }
