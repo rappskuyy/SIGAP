@@ -14,8 +14,9 @@ Dibuat untuk **AI & Coding Dashboard Challenge 2026**.
 | Peta | Peta interaktif provinsi & kab/kota, filter dimensi dan pulau, warna merah–hijau sesuai prioritas |
 | Detail | Skor per bidang dan semua indikator, dibandingkan dengan angka nasional |
 | Ranking | Peringkat provinsi/kab-kota yang bisa diurutkan, plus insight dan rekomendasi otomatis |
+| Simulasi | "Bagaimana jika": ubah indikator satu wilayah, indeks dan peringkat dihitung ulang. Plus **wilayah serupa** (profil mirip, skor bidang lebih baik) |
 | Solusi | Program bantuan resmi, cara daftar, dan kontak dinas sesuai bidang terlemah wilayah |
-| Asisten AI | Tanya jawab soal bantuan pemerintah (Gemini melalui KoboiLLM, lewat server) |
+| Asisten AI | Dua tab. **Ceritakan kondisimu**: AI (Gemini melalui KoboiLLM, lewat server) memilih program dari direktori; bila AI mati, server memakai jalur cadangan berbasis kata kunci. **Cek kelayakan**: 6 pertanyaan tanpa NIK, dihitung di browser, hasilnya program + dokumen yang biasanya perlu |
 | Lapor | Warga bisa melaporkan masalah di daerahnya (tersimpan di Supabase) |
 | Tentang Data | Metodologi, sumber, lisensi, penggunaan AI, unduh Excel/CSV |
 

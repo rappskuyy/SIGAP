@@ -4,6 +4,8 @@
 
 import * as maskot from "./maskot.js";
 import { xlsx, ST } from "./xlsx.js";
+import { normalizer, scoreAll, simulate, similar } from "./hitung.js";
+import { PERTANYAAN, cekKelayakan } from "./kelayakan.js";
 
 const DIMS = [
   { key: "ekonomi", label: "Ekonomi", color: "#F2B84B" },
@@ -52,39 +54,26 @@ const S = {
   rankMode: "prov", rankProv: "ALL", rankQuery: "", insTab: "insight", solTab: "program", docTab: "dataset",
   sort: { key: "rank", dir: 1 }, kabSort: { key: "rankNas", dir: 1 },
 };
+function normWeights(w) {
+  const t = DIMS.reduce((a, d) => a + (w[d.key] || 0), 0) || 1;
+  return Object.fromEntries(DIMS.map((d) => [d.key, ((w[d.key] || 0) / t) * 100]));
+}
 function loadWeights() {
   try {
     const w = JSON.parse(localStorage.getItem("ppk-bobot"));
-    if (w && DIMS.every((d) => typeof w[d.key] === "number")) return w;
+    if (w && DIMS.every((d) => typeof w[d.key] === "number")) return normWeights(w);
   } catch {}
   return Object.fromEntries(DIMS.map((d) => [d.key, 20]));
 }
+/** Geser satu bobot; bobot lain menyesuaikan sebanding supaya total selalu 100%. */
+function setWeight(k, v) {
+  v = Math.max(0, Math.min(100, v));
+  const others = DIMS.filter((d) => d.key !== k), rest = others.reduce((a, d) => a + S.weights[d.key], 0), left = 100 - v;
+  others.forEach((d) => (S.weights[d.key] = rest > 0 ? (S.weights[d.key] / rest) * left : left / others.length));
+  S.weights[k] = v;
+}
 
-// ---------- perhitungan indeks ----------
-function normalizer(items, ind) {
-  const vals = items.map((p) => p[ind.key]).filter((v) => v != null);
-  const lo = Math.min(...vals), hi = Math.max(...vals);
-  return (v) => {
-    if (v == null) return null;
-    const t = hi === lo ? 0 : (v - lo) / (hi - lo);
-    return 100 * (ind.arah === "naik_buruk" ? t : 1 - t);
-  };
-}
-function scoreAll(items, indikator, dims, weights) {
-  const norm = Object.fromEntries(indikator.map((i) => [i.key, normalizer(items, i)]));
-  return items.map((p) => {
-    const dim = {};
-    for (const d of dims) {
-      const xs = indikator.filter((i) => i.dimensi === d.key).map((i) => norm[i.key](p[i.key])).filter((v) => v != null);
-      dim[d.key] = xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
-    }
-    const used = dims.filter((d) => dim[d.key] != null);
-    const tw = used.reduce((a, d) => a + weights[d.key], 0) || 1;
-    const indeks = used.reduce((a, d) => a + dim[d.key] * weights[d.key], 0) / tw;
-    const lemah = used.reduce((a, d) => (dim[d.key] > dim[a.key] ? d : a), used[0]).key;
-    return { ...p, dim, indeks, lemah };
-  });
-}
+// ---------- perhitungan indeks (assets/hitung.js) ----------
 function recompute() {
   const rows = scoreAll(S.meta.provinsi, S.meta.indikator, DIMS, S.weights).sort((a, b) => b.indeks - a.indeks);
   rows.forEach((r, i) => {
@@ -112,11 +101,12 @@ const worse = (ind, v, ref) => (ind.arah === "naik_buruk" ? v > ref : v < ref);
 function indRow(ind, label, v, ref, unit) {
   const d = dec(ind.key), [nama, ket] = NAMA_MUDAH[ind.key] || [label, ""];
   const sub = ket;
-  if (v == null) return `<li><span class="ic">–</span><span class="lbl">${esc(nama)}${sub ? `<small>${esc(sub)}</small>` : ""}</span><b class="num">NA</b><span class="ref">data tidak tersedia</span></li>`;
+  if (v == null) return `<li><span class="ic">–</span><span class="lbl">${esc(nama)}${srcBtn()}${sub ? `<small>${esc(sub)}</small>` : ""}</span><b class="num">NA</b><span class="ref">data tidak tersedia</span><span class="src">Sumber: ${esc(ind.sumber)}</span></li>`;
   const bad = worse(ind, v, ref.v), same = Math.abs(v - ref.v) < 1e-9;
   const kata = same ? "sama dengan" : bad ? "lebih buruk dari" : "lebih baik dari";
-  return `<li class="${bad ? "bad" : "good"}" title="Sumber: ${esc(ind.sumber)}"><span class="ic">${bad ? ICON.no : ICON.ok}</span><span class="lbl">${esc(nama)}${sub ? `<small>${esc(sub)}</small>` : ""}</span><b class="num">${fmt(v, d)}${esc(unit)}</b><span class="ref num ${bad ? "cmp-bad" : "cmp-good"}"><b>${kata}</b> ${ref.label} (${fmt(ref.v, d)}${esc(unit)})</span></li>`;
+  return `<li class="${bad ? "bad" : "good"}"><span class="ic">${bad ? ICON.no : ICON.ok}</span><span class="lbl">${esc(nama)}${srcBtn()}${sub ? `<small>${esc(sub)}</small>` : ""}</span><b class="num">${fmt(v, d)}${esc(unit)}</b><span class="ref num ${bad ? "cmp-bad" : "cmp-good"}"><b>${kata}</b> ${ref.label} (${fmt(ref.v, d)}${esc(unit)})</span><span class="src">Sumber: ${esc(ind.sumber)}</span></li>`;
 }
+const srcBtn = () => `<button type="button" class="src-btn" data-src aria-label="Lihat tabel sumber BPS" title="Lihat tabel sumber BPS">i</button>`;
 function median(a) { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
 function refValue(ind) {
   const n = S.meta.nasional[ind.key];
@@ -144,7 +134,7 @@ const NAMA_MUDAH = {
   miskin_formal: ["Warga miskin yang bekerja di sektor formal", "punya gaji tetap, bukan kerja serabutan"],
 };
 const ARAH_TXT = (ind) => (ind.arah === "naik_buruk" ? "makin kecil makin baik" : "makin besar makin baik");
-const KAB_LABEL = { miskin: "Penduduk miskin", p1: "Kedalaman kemiskinan", miskin_sma: "Penduduk miskin lulus ≥SMA", aps1315_miskin: "Anak miskin usia 13–15 yang sekolah", air_minum_miskin: "Penduduk miskin dengan air minum layak", sanitasi_miskin: "Penduduk miskin dengan sanitasi layak", miskin_formal: "Penduduk miskin bekerja formal" };
+const KAB_LABEL = { miskin: "Penduduk miskin", p1: "Kedalaman kemiskinan", miskin_sma: "Penduduk miskin lulus ≥SMA", aps1315_miskin: "Anak miskin usia 13–15 yang sekolah", air_minum_miskin: "Rumah tangga miskin dengan air minum layak", sanitasi_miskin: "Rumah tangga miskin dengan sanitasi layak", miskin_formal: "Penduduk miskin bekerja formal" };
 
 // ======================================================================
 // PETA: path siap pakai, zoom/geser halus, cubit (pinch) di HP
@@ -213,6 +203,7 @@ function setLevel(level) {
   if (level === "kab") { loadKabMap(); if (MAP.kabState === "ready" && S.sel) zoomToProv(S.sel); }
   else { S.selKab = null; resetZoom(); renderDashboard(); }
   paintMap();
+  if (typeof syncWeightsUI === "function") syncWeightsUI();
 }
 const kabMode = () => S.level === "kab" && MAP.kabState === "ready";
 const lensValue = (x) => (S.lensa === "indeks" ? x.indeks : x.dim[S.lensa]);
@@ -245,7 +236,7 @@ function paintMap() {
     if (sel) MAP.gKab.appendChild(sel);
   }
   drawMarkers();
-  const lbls = S.lensa === "indeks" ? (km ? ["Kuartil teratas", "Kuartil 2", "Kuartil 3", "Kuartil terbawah"] : CATS.map((c) => c.label)) : ["≥ 75", "50–75", "25–50", "< 25"];
+  const lbls = S.lensa === "indeks" ? (km ? ["Kuartil 1 (paling perlu)", "Kuartil 2", "Kuartil 3", "Kuartil 4 (paling baik)"] : ["Sangat tinggi (#1–10)", "Tinggi (#11–19)", "Sedang (#20–29)", "Rendah (#30–38)"]) : ["≥ 75", "50–75", "25–50", "< 25"];
   $("#mapLegend").innerHTML = lbls.map((t, i) => `<span><i style="background:${CATS[i].fill}"></i>${t}</span>`).join("");
 }
 // Penanda digambar di luar grup zoom, jadi ukurannya tetap dan cukup digeser saat zoom.
@@ -416,7 +407,7 @@ function bindMap(wrap, svg) {
 // DASHBOARD
 // ======================================================================
 function select(kode, point = false) {
-  S.sel = kode; S.solDim = null; S.selKab = null;
+  S.sel = kode; S.solDim = null; S.selKab = null; S.touched = true;
   renderDashboard();
   if (kabMode()) zoomToProv(kode);
   const r = S.byKode[kode];
@@ -426,7 +417,7 @@ function selectKab(id, zoom = true, point = false) {
   const k = kabById(id);
   if (!k) return;
   const provChanged = S.sel !== k.prov;
-  S.sel = k.prov; S.selKab = id; S.solDim = null;
+  S.sel = k.prov; S.selKab = id; S.solDim = null; S.touched = true;
   if (S.level !== "kab") setLevel("kab");
   renderDashboard();
   if ((zoom || provChanged) && kabMode()) zoomToProv(k.prov);
@@ -434,7 +425,7 @@ function selectKab(id, zoom = true, point = false) {
 }
 function renderLens() {
   $("#lens").innerHTML = [["indeks", "Indeks"], ...DIMS.map((d) => [d.key, d.label])]
-    .map(([k, l]) => `<button type="button" data-lens="${k}" aria-pressed="${S.lensa === k}" ${S.level === "kab" && k === "kesehatan" ? "disabled title=\"Tidak ada data kesehatan per kab/kota\"" : ""}>${l}</button>`).join("");
+    .map(([k, l]) => `<button type="button" data-lens="${k}" aria-pressed="${S.lensa === k}" ${S.level === "kab" && k === "kesehatan" ? "aria-disabled=\"true\" class=\"is-off\" title=\"Data kesehatan tidak tersedia di level kab/kota\"" : ""}>${l}</button>`).join("");
 }
 function focusItem() {
   const sk = S.selKab && kabById(S.selKab);
@@ -454,14 +445,14 @@ function renderDashboard() {
     <div class="sel-meta">${catBadge(x.cat)}<span class="muted">${kab ? `#${x.rankNas} dari 514` : `#${x.rank} dari 38`} · indeks ${fmt(x.indeks, 1)}</span></div>
     <p class="sel-line">Paling tertinggal: ${dimChip(x.lemah)}</p>
     <div class="sel-actions"><button class="btn soft" type="button" data-view="detail">Detail</button><button class="btn" type="button" data-view="solusi">Solusi ${ICON.arrow}</button></div>`;
-  renderGauge(x);
+  renderGauge(x, kab);
   const list = kabOf(S.sel);
   $("#kabTitle").textContent = `Kab/Kota di ${pr.nama}`;
   $("#kabList").innerHTML = list.map((k) => rankItem("data-kab", k.id, k.rankProv, k.nama, k.indeks, k.cat.fill, k.id === S.selKab)).join("");
   renderDonut(vis);
   paintMap();
 }
-function renderGauge(x) {
+function renderGauge(x, kab = false) {
   const v = x.indeks, cx = 65, cy = 68, R = 52;
   const arc = (a0, a1) => {
     const p = (a) => [cx + R * Math.cos(Math.PI * (1 - a)), cy - R * Math.sin(Math.PI * (1 - a))];
@@ -476,7 +467,7 @@ function renderGauge(x) {
       <circle cx="${cx}" cy="${cy}" r="5" fill="#1F3A2C"/>
     </svg>
     <div><div class="k">${esc(x.nama)}</div><div class="v num">${fmt(v, 1)}</div><div style="margin-top:4px">${catBadge(x.cat)}</div></div>
-    <p class="gauge-hint">Skala 0–100. Makin tinggi = makin perlu dibantu.</p>`;
+    <p class="gauge-hint">Skala 0–100. Makin tinggi = makin perlu dibantu.</p>${kab ? '<p class="idx-note">Indeks kab/kota (4 bidang) tidak sebanding dengan indeks provinsi.</p>' : ""}`;
 }
 function renderDonut(vis) {
   const tot = vis.length, R = 38, C = 2 * Math.PI * R;
@@ -499,6 +490,7 @@ function renderDetail() {
   $("#fDetProv").value = S.sel;
   $("#detName").textContent = x.nama;
   $("#detBadge").textContent = x.cat.label;
+  $("#detBadge").className = `badge cat-${x.cat.key}`;
   $("#detSub").innerHTML = kab
     ? `Kab/kota di ${esc(pr.nama)} · #${x.rankNas} dari 514 · ${fmt(x.jumlah_miskin_ribu, 1)} ribu jiwa miskin · <button class="link-inline" type="button" data-back-prov>kembali ke ${esc(pr.nama)}</button>`
     : `Provinsi di ${esc(pr.pulau)} · #${x.rank} dari 38 · ${fmt(x.jumlah_miskin_ribu, 1)} ribu jiwa miskin`;
@@ -507,9 +499,11 @@ function renderDetail() {
     <div class="card-h"><h2>Skor per Bidang</h2><span class="when">0–100</span></div>
     <div class="det-index"><span class="big num">${fmt(x.indeks, 1)}</span><span class="muted">indeks prioritas</span></div>
     <p class="hint">Makin tinggi skornya, makin <b>tertinggal</b> dan makin perlu dibantu. Paling lemah: <b>${esc(lemah.label.toLowerCase())}</b>.</p>
+    ${kab ? '<p class="idx-note">Indeks kab/kota memakai 4 bidang dan indikator berbeda, jadi <b>tidak bisa dibandingkan</b> dengan indeks provinsi.</p>' : ""}
     <div class="dimbars">${dimBarsHtml(x, dims)}</div>
     ${kab ? '<p class="muted" style="margin:8px 0 0">Data kesehatan per kab/kota tidak tersedia.</p>' : ""}
-    <button class="btn block" type="button" data-view="solusi">Solusi ${esc(lemah.label.toLowerCase())} ${ICON.arrow}</button>`;
+    <button class="btn block" type="button" data-view="solusi">Solusi ${esc(lemah.label.toLowerCase())} ${ICON.arrow}</button>
+    <button class="btn soft block" type="button" data-view="simulasi" style="margin-top:8px">Simulasi dan wilayah serupa</button>`;
   const rows = kab
     ? S.kab.indikator.map((ind) => ({ label: KAB_LABEL[ind.key], v: x[ind.key], ref: kabRef(ind), ind, unit: ind.key === "p1" ? "" : "%" }))
     : S.meta.indikator.map((ind) => ({ label: ind.label, v: x[ind.key], ref: refValue(ind), ind, unit: ind.satuan === "%" ? "%" : ind.satuan ? " " + ind.satuan : "" }));
@@ -518,7 +512,7 @@ function renderDetail() {
     <div class="card-h"><h2>Data Lengkap</h2><span class="when">dibanding ${kab ? "nasional/median kab-kota" : "nasional"}</span></div>
     <p class="hint"><b>${nBad} dari ${rows.length}</b> angka ${esc(x.nama)} lebih buruk dari ${kab ? "pembanding" : "rata-rata nasional"}. ✕ merah = lebih buruk, ✓ hijau = lebih baik.</p>
     <ul class="ind-rows">${rows.map(({ label, v, ref, ind, unit }) => indRow(ind, label, v, ref, unit)).join("")}</ul>
-    <p class="muted" style="margin:8px 0 0">Arahkan kursor ke baris untuk melihat tabel sumber BPS.</p>`;
+    <p class="muted" style="margin:8px 0 0">Ketuk tombol <b>i</b> di tiap baris untuk melihat tabel sumber BPS.</p>`;
   const list = kabOf(S.sel);
   $("#detKab").innerHTML = `
     <div class="card-h"><h2>Kab/Kota di ${esc(pr.nama)}</h2><span class="when">${list.length}</span></div>
@@ -625,27 +619,35 @@ function svcRow(s) {
   return `<div class="svc"><div><h4>${esc(s.layanan)}</h4><p>${esc(s.fungsi)}</p>${s.kontak ? `<p class="muted">${esc(s.kontak)}</p>` : ""}${warn ? `<span class="tag warn">${esc(s.status)}</span>` : ""}</div>${linkBtn(s.link)}</div>`;
 }
 function renderSolusi() {
-  const r = S.byKode[S.sel];
-  const dims = [...DIMS].sort((a, b) => r.dim[b.key] - r.dim[a.key]);
-  if (!S.solDim) S.solDim = dims[0].key;
+  const f = focusItem(), kab = f.kab, x = f.x, r = S.byKode[S.sel];
+  const dimsAll = kab ? KAB_DIMS : DIMS;
+  const dims = [...dimsAll].sort((a, b) => x.dim[b.key] - x.dim[a.key]);
+  if (!S.solDim || !dims.some((d) => d.key === S.solDim)) S.solDim = dims[0].key;
   const dk = S.solDim, D = dimMeta(dk);
-  $("#solProvName").textContent = r.nama;
+  $("#solProvName").textContent = x.nama;
   $("#fSolProv").value = r.kode;
-  $("#dimTabs").innerHTML = dims.map((d, i) => `<button class="tab" role="tab" type="button" aria-selected="${d.key === dk}" data-dim="${d.key}"><i style="background:${d.color}"></i>${d.label} <span class="num">${fmt(r.dim[d.key], 0)}</span>${i === 0 ? " ★" : ""}</button>`).join("");
-  const why = S.meta.indikator.filter((i) => i.dimensi === dk).map((ind) => {
-    return indRow(ind, ind.label, r[ind.key], refValue(ind), ind.satuan === "%" ? "%" : ind.satuan ? " " + ind.satuan : "");
-  }).join("");
-  const kabInd = { ekonomi: "miskin", pendidikan: "miskin_sma", rumah: "sanitasi_miskin", kerja: "miskin_formal" }[dk];
-  let kabNote = "";
-  if (kabInd) {
-    const ki = S.kab.indikator.find((i) => i.key === kabInd);
-    const ks = kabOf(r.kode).filter((k) => k[kabInd] != null).sort((a, b) => (ki.arah === "naik_buruk" ? b[kabInd] - a[kabInd] : a[kabInd] - b[kabInd])).slice(0, 3);
-    kabNote = `<h3 class="sub">Kab/kota yang paling perlu</h3><p class="hint">Diukur dari <b>${esc((KAB_LABEL[kabInd] || ki.label).toLowerCase())}</b> (${ARAH_TXT(ki)}), jadi yang paling atas angkanya paling ${ki.arah === "naik_buruk" ? "besar" : "kecil"}.</p><ol class="plain">${ks.map((k) => `<li><span>${esc(k.nama)}</span><b class="num">${fmt(k[kabInd], 1)}%</b></li>`).join("")}</ol>`;
+  $("#dimTabs").innerHTML = dims.map((d, i) => `<button class="tab" role="tab" type="button" aria-selected="${d.key === dk}" data-dim="${d.key}"><i style="background:${d.color}"></i>${d.label} <span class="num">${fmt(x.dim[d.key], 0)}</span>${i === 0 ? " ★" : ""}</button>`).join("");
+  let why, extra = "";
+  if (kab) {
+    why = S.kab.indikator.filter((i) => i.dimensi === dk).map((ind) => indRow(ind, KAB_LABEL[ind.key], x[ind.key], kabRef(ind), ind.key === "p1" ? "" : "%")).join("");
+    const sib = kabOf(r.kode).filter((k) => k.dim[dk] != null).sort((a, b) => b.dim[dk] - a.dim[dk]);
+    const pos = sib.findIndex((k) => k.id === x.id) + 1;
+    extra = `<h3 class="sub">Di ${esc(r.nama)}</h3><p class="hint">Bidang ${esc(D.label.toLowerCase())} ${esc(x.nama)} peringkat <b>${pos || "–"} dari ${sib.length}</b> kab/kota di provinsi ini (1 = paling tertinggal).</p>`;
+  } else {
+    why = S.meta.indikator.filter((i) => i.dimensi === dk).map((ind) => indRow(ind, ind.label, r[ind.key], refValue(ind), ind.satuan === "%" ? "%" : ind.satuan ? " " + ind.satuan : "")).join("");
+    const kabInd = { ekonomi: "miskin", pendidikan: "miskin_sma", rumah: "sanitasi_miskin", kerja: "miskin_formal" }[dk];
+    if (kabInd) {
+      const ki = S.kab.indikator.find((i) => i.key === kabInd);
+      const ks = kabOf(r.kode).filter((k) => k[kabInd] != null).sort((a, b) => (ki.arah === "naik_buruk" ? b[kabInd] - a[kabInd] : a[kabInd] - b[kabInd])).slice(0, 3);
+      extra = `<h3 class="sub">Kab/kota yang paling perlu</h3><p class="hint">Diukur dari <b>${esc((KAB_LABEL[kabInd] || ki.label).toLowerCase())}</b> (${ARAH_TXT(ki)}), jadi yang paling atas angkanya paling ${ki.arah === "naik_buruk" ? "besar" : "kecil"}.</p><ol class="plain">${ks.map((k) => `<li><span>${esc(k.nama)}</span><b class="num">${fmt(k[kabInd], 1)}%</b></li>`).join("")}</ol>`;
+    }
   }
+  const nInd = kab ? S.kab.indikator.filter((i) => i.dimensi === dk).length : S.meta.indikator.filter((i) => i.dimensi === dk).length;
   $("#solWhy").innerHTML = `
-    <div class="card-h"><h2>Kenapa ${esc(D.label.toLowerCase())}?</h2><span class="when">skor ${fmt(r.dim[dk], 0)}/100</span></div>
-    <p class="hint">Skor ${esc(D.label.toLowerCase())} ${esc(r.nama)}: <b>${fmt(r.dim[dk], 0)} dari 100</b> (makin tinggi makin tertinggal). Ini angka-angka penyebabnya:</p>
-    <ul class="ind-rows">${why}</ul>${kabNote}`;
+    <div class="card-h"><h2>Kenapa ${esc(D.label.toLowerCase())}?</h2><span class="when">skor ${fmt(x.dim[dk], 0)}/100</span></div>
+    ${kab ? `<p class="hint"><button class="link-inline" type="button" data-back-prov>‹ Lihat level provinsi (${esc(r.nama)})</button></p>` : ""}
+    <p class="hint">Skor ${esc(D.label.toLowerCase())} ${esc(x.nama)}: <b>${fmt(x.dim[dk], 0)} dari 100</b> (makin tinggi makin tertinggal). ${nInd > 1 ? "Ini angka-angka penyebabnya:" : "Skor ini dihitung dari satu indikator saja:"}</p>
+    <ul class="ind-rows">${why}</ul>${extra}`;
   const prov = S.dir.provinsi.find((p) => p.kode === r.kode) || {};
   const jenis = S.dir.dinasMenurutDimensi[dk];
   $$("#solTabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.sol === S.solTab));
@@ -653,10 +655,14 @@ function renderSolusi() {
   let body = "";
   if (S.solTab === "program") body = S.dir.nasional.filter((s) => s.dimensi === dk).map(svcRow).join("");
   if (S.solTab === "cara") body = `<ol class="steps big">${CARA[dk].map((t) => `<li>${esc(t)}</li>`).join("")}</ol><div class="note">Semua program ini gratis. Jangan beri NIK, foto KTP, atau uang ke pihak yang mengaku bisa “meloloskan” bantuan.</div>`;
-  if (S.solTab === "kontak") body = `
-    <div class="svc"><div><h4>${esc(DINAS_LABEL[jenis])} Prov. ${esc(r.nama)}</h4><p>${safeUrl(prov[jenis]) ? "Situs resmi dinas provinsi." : "Situs dinas belum ditemukan, gunakan portal provinsi."}</p></div>${linkBtn(prov[jenis])}</div>
-    <div class="svc"><div><h4>Portal Pemerintah Provinsi</h4>${prov.catatan ? `<p>${esc(prov.catatan)}</p>` : "<p>Informasi dan kontak pemprov.</p>"}</div>${linkBtn(prov.portal)}</div>
-    ${S.dir.nasional.filter((s) => s.dimensi === "umum").map(svcRow).join("")}`;
+  if (S.solTab === "kontak") {
+    const dinasLink = safeUrl(prov[jenis]);
+    body = `
+    ${dinasLink ? `<div class="svc"><div><h4>${esc(DINAS_LABEL[jenis])} Prov. ${esc(r.nama)}</h4><p>Situs resmi dinas provinsi.</p></div>${linkBtn(prov[jenis])}</div>` : ""}
+    <div class="svc"><div><h4>Portal Pemerintah Provinsi</h4>${prov.catatan ? `<p>${esc(prov.catatan)}</p>` : `<p>${dinasLink ? "Informasi dan kontak pemprov." : `Situs khusus ${esc(DINAS_LABEL[jenis])} belum tercatat. Cari lewat portal provinsi ini.`}</p>`}</div>${linkBtn(prov.portal)}</div>
+    ${S.dir.nasional.filter((s) => s.dimensi === "umum").map(svcRow).join("")}
+    ${kab ? `<p class="muted" style="margin-top:8px">Kontak yang tersedia di SIGAP baru tingkat provinsi. Untuk dinas tingkat ${esc(x.nama)}, cari lewat portal pemerintah daerahnya.</p>` : ""}`;
+  }
   $("#solBody").innerHTML = body + `<p class="muted" style="margin-top:10px">Link dicek manual ${esc(S.dir.dicek)}. Syarat lengkap selalu cek di situs resmi.</p>`;
 }
 
@@ -668,20 +674,22 @@ async function postJSON(url, body) {
   try { r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
   catch { throw new Error("Tidak bisa terhubung ke server. Cek koneksi internetmu."); }
   const j = await r.json().catch(() => null);
-  if (!j) throw new Error(r.status === 404 || r.status === 501 || r.status === 405 ? "Fitur AI belum aktif di pratinjau ini. Fitur ini berjalan setelah website di-deploy ke Vercel." : `Server mengirim balasan yang tidak dikenal (${r.status}).`);
+  if (!j) throw new Error(r.status === 404 || r.status === 501 || r.status === 405 ? "Fitur ini belum tersedia di pratinjau. Fitur ini berjalan di versi yang sudah di-deploy." : `Server mengirim balasan yang tidak dikenal (${r.status}).`);
   if (!r.ok) throw new Error(j.error || `Terjadi kesalahan (${r.status}).`);
   return j;
 }
 function bindCounter(input, out) { const f = () => (out.textContent = input.value.length); input.addEventListener("input", f); f(); }
 function initAsisten() {
-  const form = $("#aiForm"), out = $("#aiOut"), btn = $("#aiBtn"), txt = $("#aiText");
+  const form = $("#aiForm"), out = $("#aiOut"), btn = $("#aiBtn"), txt = $("#aiText"), btnLabel = btn.querySelector("span");
+  txt.addEventListener("input", () => { $("#aiErr").hidden = true; });
   bindCounter(txt, $("#aiCount"));
   $$("[data-contoh]").forEach((b) => b.addEventListener("click", () => { txt.value = b.dataset.contoh; txt.dispatchEvent(new Event("input")); txt.focus(); }));
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const pesan = txt.value.trim();
-    if (pesan.length < 10) { out.innerHTML = `<div class="alert err">Ceritakan kondisimu minimal 10 karakter.</div>`; txt.focus(); return; }
-    btn.disabled = true; btn.textContent = "Mencari solusi…";
+    const pesan = txt.value.trim(), err = $("#aiErr");
+    err.hidden = true; txt.removeAttribute("aria-invalid");
+    if (pesan.length < 10) { err.textContent = "Ceritakan kondisimu minimal 10 karakter."; err.hidden = false; txt.setAttribute("aria-invalid", "true"); txt.focus(); return; }
+    btn.disabled = true; btnLabel.textContent = "Mencari bantuan…";
     maskot.say("Sebentar, aku baca ceritamu dulu…", "mikir", { stay: true, el: out });
     out.innerHTML = `<div class="alert info">AI sedang membaca ceritamu…</div>`;
     try {
@@ -690,11 +698,12 @@ function initAsisten() {
       out.innerHTML = `<div class="alert ok">${esc(j.ringkasan)}</div>
         ${j.rekomendasi.map((s) => `<div class="svc"><div><h4>${esc(s.layanan)}</h4><p>${esc(s.alasan)}</p>${s.langkah ? `<p><b>Langkah:</b> ${esc(s.langkah)}</p>` : ""}${s.kontak ? `<p class="muted">${esc(s.kontak)}</p>` : ""}</div>${linkBtn(s.link)}</div>`).join("")}
         ${(j.dinas || []).map((d) => safeUrl(d.link) ? `<div class="svc"><div><h4>${esc(DINAS_LABEL[d.jenis] || "Dinas")} ${j.provinsi ? esc(j.provinsi.nama) : ""}${d.cadangan ? " (portal provinsi)" : ""}</h4></div>${linkBtn(d.link)}</div>` : "").join("")}
+        ${j.mode === "cadangan" ? `<div class="alert info">Asisten AI sedang tidak tersedia, jadi daftar ini dipilih otomatis dari direktori layanan resmi.</div>` : ""}
         ${j.pesan_tambahan ? `<div class="alert info">${esc(j.pesan_tambahan)}</div>` : ""}
         <p class="muted" style="margin-top:8px">${esc(j.catatan)}</p>`;
       maskot.say(`Ketemu ${j.rekomendasi.length} program yang cocok. Ini daftarnya!`, "jempol", { el: out });
-    } catch (err) { out.innerHTML = `<div class="alert err">${esc(err.message)}</div>`; maskot.say("Waduh, ada kendala. Baca pesannya, lalu coba lagi ya.", "mikir", { el: out }); }
-    finally { btn.disabled = false; btn.textContent = "Cari solusi"; }
+    } catch (err) { out.innerHTML = `<div class="alert err">${esc(err.message)} Kamu juga bisa pakai tab <b>Cek kelayakan</b>, yang tidak butuh AI.</div>`; maskot.say("Waduh, ada kendala. Kamu bisa coba tab Cek kelayakan, tanpa AI.", "mikir", { el: out }); }
+    finally { btn.disabled = false; btnLabel.textContent = "Cari bantuan"; }
   });
 }
 function initLapor() {
@@ -732,13 +741,13 @@ async function loadSuara() {
   const box = $("#suaraList");
   try {
     const r = await fetch("/api/lapor"), j = await r.json();
-    if (!r.ok) throw new Error(j.error);
+    if (!r.ok) { const e = new Error(j.error); e.belumAktif = !!j.belum_aktif; throw e; }
     $("#suaraBadge").textContent = j.total; $("#suaraBadge").hidden = !j.total;
     const list = j.laporan_disetujui || [];
     box.innerHTML = `<p class="muted">${fmt(j.total, 0)} laporan masuk${j.total_data_contoh ? `, termasuk ${fmt(j.total_data_contoh, 0)} data contoh (bukan laporan asli)` : ""}.</p>` +
       (list.length ? list.map((x) => `<div class="report"><div class="meta"><b>${esc(x.nama_provinsi)}</b>${x.kabkota ? ` · ${esc(x.kabkota)}` : ""} <span class="tag">${esc(x.dimensi)}</span><span class="tag ${x.urgensi === "tinggi" ? "warn" : ""}">urgensi ${esc(x.urgensi)}</span>${x.sumber === "contoh" ? '<span class="tag warn">data contoh</span>' : ""}</div>${esc(x.ringkasan)}</div>`).join("") : `<p class="muted">Belum ada laporan yang lolos moderasi.</p>`);
-  } catch {
-    box.innerHTML = `<p class="muted">Suara Warga tampil di sini setelah website di-deploy ke Vercel.</p>`;
+  } catch (e) {
+    box.innerHTML = `<p class="muted">${e?.belumAktif ? "Suara Warga belum aktif. Laporan yang sudah lolos moderasi akan tampil di sini." : "Laporan warga belum bisa dimuat saat ini. Coba lagi nanti."}</p>`;
   }
 }
 
@@ -746,13 +755,21 @@ async function loadSuara() {
 // BOBOT & TENTANG DATA
 // ======================================================================
 function renderWeights() {
-  $("#weights").innerHTML = DIMS.map((d) => `<div class="w-row"><label for="w-${d.key}">${d.label}</label><input type="range" id="w-${d.key}" min="0" max="100" step="5" value="${S.weights[d.key]}" data-w="${d.key}"><output id="o-${d.key}"></output></div>`).join("");
-  updateWeightOutputs();
+  $("#weights").innerHTML = DIMS.map((d) => `<div class="w-row" id="wr-${d.key}"><label for="w-${d.key}">${d.label}</label><input type="range" id="w-${d.key}" min="0" max="100" step="1" value="${Math.round(S.weights[d.key])}" data-w="${d.key}"><output id="o-${d.key}"></output></div>`).join("") + '<p class="muted" id="wNote" hidden>Bobot Kesehatan tidak dipakai di tingkat kab/kota (datanya tidak ada). Empat bidang lain dihitung proporsional.</p>';
+  updateWeightOutputs(); syncWeightsUI();
 }
 function updateWeightOutputs() {
-  const tot = DIMS.reduce((a, d) => a + S.weights[d.key], 0) || 1;
-  DIMS.forEach((d) => ($(`#o-${d.key}`).textContent = fmt((S.weights[d.key] / tot) * 100, 0) + "%"));
-  $("#bobotBadge").textContent = DIMS.every((d) => S.weights[d.key] === S.weights.ekonomi) ? "Seimbang" : "Disesuaikan";
+  DIMS.forEach((d) => { $(`#o-${d.key}`).textContent = fmt(S.weights[d.key], 0) + "%"; $(`#w-${d.key}`).value = Math.round(S.weights[d.key]); });
+  $("#bobotBadge").textContent = DIMS.every((d) => Math.abs(S.weights[d.key] - 20) < 0.5) ? "Seimbang" : "Disesuaikan";
+}
+/** Slider Kesehatan disembunyikan saat tampilan sedang memakai data kab/kota. */
+function kabContext() {
+  return (current === "dashboard" && S.level === "kab") || (current === "ranking" && S.rankMode === "kab") || (["detail", "solusi", "simulasi"].includes(current) && !!S.selKab);
+}
+function syncWeightsUI() {
+  const k = kabContext();
+  $("#wr-kesehatan") && ($("#wr-kesehatan").hidden = k);
+  $("#wNote") && ($("#wNote").hidden = !k);
 }
 function renderDoc() {
   const M = S.meta, K = S.kab;
@@ -767,15 +784,211 @@ function renderDoc() {
       <h3>Kab/kota (514 wilayah)</h3>
       <table><thead><tr><th>Variabel</th><th>Dimensi</th><th>Arah</th><th>Sumber BPS</th></tr></thead>
       <tbody>${K.indikator.map((i) => row(i, dimMeta(i.dimensi).label)).join("")}</tbody></table>
-      <p class="muted" style="margin-top:6px">${esc(M.catatan)} ${esc(K.catatan)}</p>`;
+      <p class="muted" style="margin-top:6px">${[...new Set([M.catatan, K.catatan].flatMap((t) => String(t).split(/(?<=\.)\s+/)))].map(esc).join(" ")}</p>`;
     $("#docData").dataset.done = "1";
   }
 }
 
 // ======================================================================
+// SIMULASI "BAGAIMANA JIKA" + WILAYAH SERUPA
+// ======================================================================
+const SIM = { key: "", vals: {}, dim: null };
+function simUnit() {
+  const f = focusItem(), isKab = f.kab;
+  const items = isKab ? S.kab.kabkota : S.meta.provinsi;
+  const indikator = isKab ? S.kab.indikator : S.meta.indikator;
+  const target = isKab ? items.findIndex((k) => k.prov === f.x.prov && k.no === f.x.no) : items.findIndex((p) => p.kode === f.x.kode);
+  return { isKab, items, indikator, dims: f.dims, target, x: f.x, key: isKab ? "k:" + f.x.id : "p:" + f.x.kode };
+}
+const indLabel = (ind, isKab) => (isKab ? KAB_LABEL[ind.key] || ind.label : (NAMA_MUDAH[ind.key] || [ind.label])[0]);
+const indUnit = (ind) => (ind.satuan === "%" ? "%" : ind.satuan ? " " + ind.satuan : "");
+const bestVal = (ind, vals) => (ind.arah === "naik_buruk" ? Math.min(...vals) : Math.max(...vals));
+function simRange(u, ind) {
+  const vals = u.items.map((p) => p[ind.key]).filter((v) => v != null);
+  const lo = Math.min(...vals), hi = Math.max(...vals);
+  return { lo, hi, med: median(vals), best: bestVal(ind, vals), step: Math.max(0.01, Math.round(((hi - lo) / 400) * 100) / 100) };
+}
+function simFill() {
+  const sel = S.sel, selK = S.selKab;
+  $("#fSimProv").value = sel;
+  const ks = kabOf(sel).slice().sort((a, b) => a.no - b.no);
+  $("#fSimKab").innerHTML = `<option value="">Tingkat provinsi</option>` + ks.map((k) => `<option value="${k.id}">${esc(k.nama)}</option>`).join("");
+  $("#fSimKab").value = selK || "";
+}
+function renderSimulasi() {
+  simFill();
+  const u = simUnit();
+  if (SIM.key !== u.key) { SIM.key = u.key; SIM.vals = {}; SIM.dim = null; }
+  const ctl = $("#simCtl");
+  const rows = u.indikator.map((ind) => {
+    const cur = u.x[ind.key];
+    if (cur == null) return `<div class="sim-row na"><div class="sim-lbl">${esc(indLabel(ind, u.isKab))}<small>data tidak tersedia</small></div></div>`;
+    const r = simRange(u, ind), v = SIM.vals[ind.key] ?? cur, d = dec(ind.key);
+    return `<div class="sim-row"><div class="sim-lbl">${esc(indLabel(ind, u.isKab))}<small>sekarang ${fmt(cur, d)}${esc(indUnit(ind))} · ${ARAH_TXT(ind)}</small></div>
+      <div class="sim-in"><input type="range" min="${r.lo}" max="${r.hi}" step="${r.step}" value="${v}" data-sim="${ind.key}" aria-label="${esc(indLabel(ind, u.isKab))}">
+      <input type="number" class="sim-num" min="${r.lo}" max="${r.hi}" step="${r.step}" value="${Number(v).toFixed(d)}" data-simnum="${ind.key}" aria-label="Nilai ${esc(indLabel(ind, u.isKab))}"></div>
+      <div class="sim-qk"><button type="button" class="chip-btn" data-simset="${ind.key}:med">ke median (${fmt(r.med, d)})</button><button type="button" class="chip-btn" data-simset="${ind.key}:best">ke terbaik (${fmt(r.best, d)})</button><button type="button" class="chip-btn" data-simset="${ind.key}:cur">kembali</button></div></div>`;
+  }).join("");
+  ctl.innerHTML = `<div class="sim-live" id="simLive" role="status"></div><div class="card-h"><h2>${esc(u.x.nama)}</h2><span class="when">${u.isKab ? "kab/kota" : "provinsi"}</span></div>
+    <p class="hint">Geser slider atau ketik angka baru. Rentang slider = nilai terendah sampai tertinggi di antara ${u.isKab ? "514 kab/kota" : "38 provinsi"}.</p>
+    <div class="sim-pre"><button type="button" class="chip-btn" data-simpre="lemah">Bidang terlemah ke median</button><button type="button" class="chip-btn" data-simpre="reset">Reset semua</button></div>
+    ${rows}`;
+  renderSimResult();
+  renderSama();
+}
+function simSetVal(key, v) {
+  const u = simUnit(), ind = u.indikator.find((i) => i.key === key), r = simRange(u, ind);
+  v = Math.min(r.hi, Math.max(r.lo, Number(v)));
+  if (Number.isNaN(v)) return;
+  if (Math.abs(v - u.x[key]) < 1e-9) delete SIM.vals[key]; else SIM.vals[key] = v;
+  const d = dec(key);
+  const rg = $(`[data-sim="${key}"]`), nm = $(`[data-simnum="${key}"]`);
+  if (rg) rg.value = v;
+  if (nm && document.activeElement !== nm) nm.value = Number(v).toFixed(d);
+}
+function renderSimResult() {
+  const u = simUnit(), box = $("#simRes");
+  const before = simulate({ items: u.items, indikator: u.indikator, dims: u.dims, weights: S.weights, target: u.target, isKab: u.isKab });
+  const changed = Object.keys(SIM.vals);
+  const after = changed.length ? simulate({ items: u.items, indikator: u.indikator, dims: u.dims, weights: S.weights, target: u.target, override: SIM.vals, isKab: u.isKab }) : before;
+  const diff = after.indeks - before.indeks, dr = after.rank - before.rank;
+  const stat = (t, r) => `<div class="sim-box"><div class="k">${t}</div><div class="v num">${fmt(r.indeks, 1)}</div><div class="muted">peringkat #${r.rank} dari ${r.n}${u.isKab ? ` · #${r.rankProv} di provinsi` : ""}</div>${catBadge(CATS[r.cat])}</div>`;
+  const msg = !changed.length ? "Ubah satu indikator di kiri untuk melihat dampaknya."
+    : Math.abs(diff) < 0.05 ? "Indeks hampir tidak berubah."
+    : `Indeks ${diff < 0 ? "turun" : "naik"} <b>${fmt(Math.abs(diff), 1)} poin</b> (${diff < 0 ? "lebih baik" : "lebih buruk"}). Peringkat prioritas <b>#${before.rank} → #${after.rank}</b>${dr === 0 ? "" : dr > 0 ? ` (${dr} peringkat lebih jauh dari prioritas teratas)` : ` (${-dr} peringkat lebih dekat ke prioritas teratas)`}.`;
+  const dimRows = u.dims.map((d) => {
+    const a = before.dim[d.key], b = after.dim[d.key];
+    if (a == null) return "";
+    const same = Math.abs(a - b) < 0.05;
+    return `<div class="sim-dim"><span><i style="background:${d.color}"></i>${d.label}</span><span class="num">${fmt(a, 0)}</span><span>→</span><span class="num ${same ? "" : b < a ? "up-good" : "up-bad"}">${fmt(b, 0)}</span></div>`;
+  }).join("");
+  const list = changed.map((k) => { const ind = u.indikator.find((i) => i.key === k); return `<li>${esc(indLabel(ind, u.isKab))}: <b class="num">${fmt(u.x[k], dec(k))}${esc(indUnit(ind))} → ${fmt(SIM.vals[k], dec(k))}${esc(indUnit(ind))}</b></li>`; }).join("");
+  const live = $("#simLive");
+  if (live) live.innerHTML = changed.length ? `Indeks <b class="num">${fmt(before.indeks, 1)} → ${fmt(after.indeks, 1)}</b> · peringkat <b class="num">#${before.rank} → #${after.rank}</b>` : "Geser slider untuk melihat hasilnya di sini";
+  box.innerHTML = `<div class="card-h"><h2>Hasil simulasi</h2><span class="when">${u.isKab ? "indeks 4 bidang" : "indeks 5 bidang"}</span></div>
+    <div class="sim-cmp">${stat("Sebelum", before)}<span class="sim-arrow" aria-hidden="true">→</span>${stat("Sesudah", after)}</div>
+    <p class="sim-msg" role="status">${msg}</p>
+    ${list ? `<ul class="plain-list">${list}</ul>` : ""}
+    <div class="sim-dims"><div class="sim-dim head"><span>Skor bidang (makin kecil makin baik)</span><span>Sebelum</span><span></span><span>Sesudah</span></div>${dimRows}</div>
+    <div class="note">Simulasi ini <b>bukan prediksi</b> hasil program. Ia hanya menghitung ulang indeks dengan rumus SIGAP, dengan bobot yang sedang dipakai, dan menganggap wilayah lain tidak berubah.${u.isKab ? " Indeks kab/kota tidak sebanding dengan indeks provinsi." : ""}</div>`;
+}
+
+const kemiripan = (j) => (j < 8 ? "sangat mirip" : j < 15 ? "mirip" : "cukup mirip");
+function renderSama() {
+  const u = simUnit(), box = $("#simSama");
+  const dk = SIM.dim && u.dims.some((d) => d.key === SIM.dim) ? SIM.dim : u.x.lemah;
+  SIM.dim = dk;
+  const D = dimMeta(dk);
+  const res = similar({ items: u.items, indikator: u.indikator, dims: u.dims, weights: S.weights, target: u.target, dimKey: dk });
+  const tabs = u.dims.map((d) => `<button class="tab" role="tab" type="button" aria-selected="${d.key === dk}" data-simdim="${d.key}"><i style="background:${d.color}"></i>${d.label}</button>`).join("");
+  const kindInds = u.indikator.filter((i) => i.dimensi === dk);
+  const jenis = S.dir.dinasMenurutDimensi[dk];
+  const card = ({ item, jarak, gap }) => {
+    const prov = S.byKode[u.isKab ? item.prov : item.kode];
+    const go = u.isKab ? `kab:${item.prov}-${item.no}` : `prov:${item.kode}`;
+    const nm = u.isKab ? S.kabIndex[item.prov + "-" + item.no].nama : item.nama;
+    const dp = S.dir.provinsi.find((p) => p.kode === prov.kode) || {};
+    const vals = kindInds.map((i) => `<li>${esc(indLabel(i, u.isKab))}: <b class="num">${fmt(u.x[i.key], dec(i.key))}${esc(indUnit(i))}</b> (kamu) vs <b class="num">${fmt(item[i.key], dec(i.key))}${esc(indUnit(i))}</b></li>`).join("");
+    return `<div class="sama">
+      <div class="sama-h"><b>${esc(nm)}</b>${u.isKab ? `<span class="muted"> · ${esc(prov.nama)}</span>` : ""}<span class="tag">${kemiripan(jarak)}</span></div>
+      <p class="muted">Skor ${esc(D.label.toLowerCase())}: <b class="num">${fmt(u.x.dim[dk], 0)}</b> → <b class="num">${fmt(item.dim[dk], 0)}</b> (lebih baik ${fmt(gap, 0)} poin)</p>
+      <ul class="plain-list">${vals}</ul>
+      <div class="sama-act"><button type="button" class="btn soft sm" data-simgo="${go}">Lihat detail</button>${safeUrl(dp[jenis]) ? linkBtn(dp[jenis], `${DINAS_LABEL[jenis]} ${prov.nama}`) : linkBtn(dp.portal, `Portal ${prov.nama}`)}</div>
+    </div>`;
+  };
+  box.innerHTML = `<div class="card-h"><h2>Belajar dari wilayah serupa</h2><span class="when">${esc(u.x.nama)}</span></div>
+    <div class="tabs small" role="tablist" aria-label="Bidang yang dibandingkan">${tabs}</div>
+    <p class="hint">Wilayah yang profil <b>bidang lain</b>-nya mirip ${esc(u.x.nama)}, tetapi skor <b>${esc(D.label.toLowerCase())}</b>-nya lebih baik minimal 5 poin.</p>
+    ${res.length ? res.map(card).join("") : `<p class="muted">Tidak ada wilayah serupa yang bidang ${esc(D.label.toLowerCase())}-nya jelas lebih baik. Itu artinya ${esc(u.x.nama)} sudah termasuk yang terbaik di antara wilayah yang mirip.</p>`}
+    <div class="note">SIGAP belum punya data program yang dipakai tiap kab/kota. Untuk menelusurinya, tanyakan ke dinas terkait atau buka situs pemda wilayah itu. Kemiripan hanya dari angka BPS, bukan bukti bahwa program yang sama akan berhasil di tempatmu.</div>`;
+}
+function initSimulasi() {
+  const v = $("#view-simulasi");
+  v.addEventListener("input", (e) => {
+    const k = e.target.dataset.sim ?? e.target.dataset.simnum;
+    if (!k) return;
+    if (e.target.dataset.simnum != null && e.target.value === "") return;
+    simSetVal(k, e.target.value);
+    cancelAnimationFrame(SIM.raf);
+    SIM.raf = requestAnimationFrame(renderSimResult);
+  });
+  v.addEventListener("click", (e) => {
+    const t = e.target, u = simUnit();
+    const st = t.closest("[data-simset]");
+    if (st) {
+      const [k, how] = st.dataset.simset.split(":"), ind = u.indikator.find((i) => i.key === k), r = simRange(u, ind);
+      simSetVal(k, how === "med" ? r.med : how === "best" ? r.best : u.x[k]);
+      renderSimulasi(); return;
+    }
+    const pre = t.closest("[data-simpre]");
+    if (pre) {
+      SIM.vals = {};
+      if (pre.dataset.simpre === "lemah") for (const ind of u.indikator.filter((i) => i.dimensi === u.x.lemah)) {
+        const r = simRange(u, ind), cur = u.x[ind.key];
+        if (cur != null && worse(ind, cur, r.med)) SIM.vals[ind.key] = r.med;
+      }
+      renderSimulasi(); return;
+    }
+    const dm = t.closest("[data-simdim]");
+    if (dm) { SIM.dim = dm.dataset.simdim; renderSama(); return; }
+    const go = t.closest("[data-simgo]");
+    if (go) {
+      const [kind, id] = go.dataset.simgo.split(":");
+      S.solDim = null;
+      if (kind === "kab") { const k = kabById(id); S.sel = k.prov; S.selKab = id; } else { S.sel = id; S.selKab = null; }
+      show("detail");
+    }
+  });
+  $("#fSimProv").onchange = (e) => { S.sel = e.target.value; S.selKab = null; S.solDim = null; renderSimulasi(); syncWeightsUI(); };
+  $("#fSimKab").onchange = (e) => { S.selKab = e.target.value || null; S.solDim = null; renderSimulasi(); syncWeightsUI(); };
+}
+
+// ======================================================================
+// CEK KELAYAKAN BANTUAN (tanpa AI, tanpa NIK, dihitung di browser)
+// ======================================================================
+function initKelayakan() {
+  const form = $("#kzForm"), out = $("#kzOut");
+  $("#kzFields").innerHTML = PERTANYAAN.map((q, i) => `<fieldset class="kz-q"><legend><span class="kz-n">${i + 1}</span>${esc(q.label)}${q.tipe === "banyak" ? ' <small>(boleh pilih lebih dari satu)</small>' : ""}</legend>
+    <div class="kz-opts">${q.pilihan.map(([v, l]) => `<label class="kz-opt"><input type="${q.tipe === "satu" ? "radio" : "checkbox"}" name="${q.id}" value="${v}"><span>${esc(l)}</span></label>`).join("")}</div></fieldset>`).join("");
+  // pilihan eksklusif ("Tidak ada"/"Tidak ada masalah") membatalkan pilihan lain
+  form.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.type !== "checkbox") return;
+    const excl = { sekolah: "tidak", rumah: "baik" }[t.name];
+    const all = $$(`input[name="${t.name}"]`, form);
+    if (t.checked && t.value === excl) all.forEach((c) => { if (c !== t) c.checked = false; });
+    else if (t.checked) all.forEach((c) => { if (c.value === excl) c.checked = false; });
+  });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const j = {};
+    for (const q of PERTANYAAN) {
+      const vs = $$(`input[name="${q.id}"]:checked`, form).map((i) => i.value);
+      j[q.id] = q.tipe === "satu" ? vs[0] : vs;
+    }
+    const kosong = PERTANYAAN.filter((q) => (q.tipe === "satu" ? !j[q.id] : !j[q.id].length));
+    $$(".kz-q", form).forEach((f, i) => f.classList.toggle("missing", kosong.includes(PERTANYAAN[i])));
+    if (kosong.length) { out.innerHTML = `<div class="alert err">Jawab dulu pertanyaan nomor ${kosong.map((q) => PERTANYAAN.indexOf(q) + 1).join(", ")}.</div>`; $(".kz-q.missing", form)?.scrollIntoView({ block: "center", behavior: reduceMotion ? "auto" : "smooth" }); return; }
+    const { program, dinasDim } = cekKelayakan(j, S.dir);
+    const prov = $("#kzProv").value, dp = S.dir.provinsi.find((p) => p.kode === prov);
+    const dinas = dinasDim.map((d) => {
+      const jenis = S.dir.dinasMenurutDimensi[d];
+      return `<div class="svc"><div><h4>${esc(DINAS_LABEL[jenis])}${dp ? " " + esc(dp.nama) : ""}</h4><p>Jamban/sanitasi dan air minum layak biasanya ditangani dinas daerah. Tanyakan program yang tersedia di tempatmu.</p></div>${dp ? linkBtn(dp[jenis] || dp.portal, safeUrl(dp[jenis]) ? "Buka situs dinas" : "Buka portal provinsi") : ""}</div>`;
+    }).join("");
+    out.innerHTML = program.length || dinas
+      ? `<div class="alert ok">Dari jawabanmu, ada <b>${program.length} program</b> yang mungkin cocok.Ini penunjuk arah awal, bukan keputusan kelayakan.</div>`
+        + program.map((p) => `<div class="svc kz-res"><div><h4>${esc(p.layanan)}</h4><p>${esc(p.alasan.join(" "))}</p>${p.dokumen.length ? `<p><b>Dokumen yang biasanya perlu disiapkan:</b> ${p.dokumen.map(esc).join(", ")}.</p>` : ""}<p class="muted">${esc(p.fungsi)}</p>${p.kontak ? `<p class="muted">${esc(p.kontak)}</p>` : ""}${/konfirmasi|menolak|tutup|maintenance/i.test(p.status || "") ? `<span class="tag warn">${esc(p.status)}</span>` : ""}</div>${linkBtn(p.link)}</div>`).join("")
+        + dinas
+        + `<div class="note">Dokumen di atas adalah yang <b>biasanya</b> diminta. Syarat resmi dan cara daftar selalu mengikuti situs program. Jangan beri NIK, foto KTP, atau uang ke pihak yang mengaku bisa "meloloskan" bantuan. Darurat? Hubungi <b>112</b>.</div>`
+      : `<div class="alert info">Dari jawabanmu belum ada program yang otomatis cocok. Coba tab <b>Ceritakan kondisimu</b>, atau buka halaman Solusi untuk melihat semua program per bidang.</div>`;
+    maskot.say(program.length ? `Ada ${program.length} program yang mungkin cocok. Cek syaratnya di situs resmi ya.` : "Belum ada yang otomatis cocok. Coba ceritakan kondisimu ke asisten.", program.length ? "jempol" : "mikir");
+  });
+}
+
+// ======================================================================
 // NAVIGASI
 // ======================================================================
-const VIEWS = ["beranda", "dashboard", "detail", "ranking", "solusi", "asisten", "lapor", "metodologi"];
+const VIEWS = ["beranda", "dashboard", "detail", "ranking", "simulasi", "solusi", "asisten", "lapor", "metodologi"];
 const ALIAS = { kab: "ranking" };
 let current = "dashboard";
 function show(view, quiet = false) {
@@ -788,15 +1001,19 @@ function show(view, quiet = false) {
   $("#menuBtn").setAttribute("aria-expanded", "false");
   if (location.hash !== "#" + view) history.replaceState(null, "", "#" + view);
   renderCurrent();
+  if (view === "asisten") {
+    setAiTab(S.aiTab || "cerita");
+    if (S.touched) for (const id of ["#aiProv", "#kzProv"]) if (!$(id).value) $(id).value = S.sel;
+  }
   window.scrollTo({ top: 0 });
   maskot.onView(view, MASKOT_POSE[view], MASKOT_TOUR[view], quiet);
 }
-const MASKOT_POSE = { beranda: "sapa", dashboard: "sapa", detail: "yakin", ranking: "jempol", solusi: "peta", asisten: "laptop", lapor: "bendera", metodologi: "mikir" };
+const MASKOT_POSE = { beranda: "sapa", dashboard: "sapa", detail: "yakin", simulasi: "mikir", ranking: "jempol", solusi: "peta", asisten: "laptop", lapor: "bendera", metodologi: "mikir" };
 
 // ======================================================================
 // BERANDA (landing page)
 // ======================================================================
-const B = { lv: "prov", pulau: "Semua", lens: "indeks", kabar: 0, prov: null, kabD: null, kabLoading: false };
+const B = { picks: null, lv: "prov", pulau: "Semua", lens: "indeks", kabar: 0, prov: null, kabD: null, kabLoading: false };
 const lensVal = (x, lens) => (lens === "indeks" ? x.indeks : x.dim[lens]);
 const lensFill = (x, lens) => {
   if (lens === "indeks") return x.cat.fill;
@@ -829,7 +1046,7 @@ function renderKabar() {
   const list = insightData().insight, n = list.length, k = ((B.kabar % n) + n) % n;
   $("#kabarList").innerHTML = [0, 1, 2].map((i) => {
     const idx = (k + i) % n, [t, d] = list[idx];
-    return `<button type="button" class="kabar-item" data-kabar="${idx}" title="${esc(d)}"><span class="tag">Insight ${idx + 1} dari ${n}</span><b>${esc(t)}</b><small>Data BPS 2025–2026</small></button>`;
+    return `<button type="button" class="kabar-item" data-kabar="${idx}" title="${esc(d)}"><span class="tag">Insight ${idx + 1} dari ${n}</span><b>${esc(t)}</b><small>Data BPS 2026</small></button>`;
   }).join("");
 }
 
@@ -928,6 +1145,8 @@ async function initBeranda() {
     if (gk) return goPlace(gk.dataset.kprov, gk.dataset.gokab);
     const gs = t.closest("[data-gosol]");
     if (gs) { S.solDim = gs.dataset.gosol; show("solusi"); S.solDim = gs.dataset.gosol; renderSolusi(); return; }
+    const pk = t.closest("[data-pick]");
+    if (pk && B.picks?.[pk.dataset.pick]) { const m = B.picks[pk.dataset.pick]; $("#heroQ").value = ""; $("#heroMsg").textContent = ""; openMatch(m); return; }
     const pl = t.closest("[data-lpulau]");
     if (pl) { B.pulau = pl.dataset.lpulau; renderPulauTabs(); renderCarousel(); return; }
     const lv = t.closest("[data-lv]");
@@ -948,7 +1167,13 @@ async function initBeranda() {
     const q = $("#heroQ").value.trim();
     $("#heroMsg").textContent = "";
     if (!q) return $("#heroQ").focus();
-    if (!maskotFind(q)) $("#heroMsg").textContent = `"${q}" belum ketemu. Coba nama lengkapnya, misalnya "Kota Kupang".`;
+    const m = placeMatches(q);
+    if (!m.length) { $("#heroMsg").textContent = `"${q}" belum ketemu. Coba nama lengkapnya, misalnya "Kota Kupang".`; return; }
+    if (m.length > 1) {
+      $("#heroMsg").innerHTML = `Maksud kamu yang mana? ${m.map((x, i) => `<button type="button" class="chip-btn" data-pick="${i}">${esc(x.label)}</button>`).join(" ")}`;
+      B.picks = m; return;
+    }
+    $("#heroQ").value = ""; openMatch(m[0]);
   });
   try {
     B.map = await getJSON("data/peta_provinsi.json");
@@ -1058,6 +1283,11 @@ function exportExcel(btn) {
 
 // Langkah tur per halaman: maskot berjalan ke elemen `sel` lalu menjelaskannya.
 const MASKOT_TOUR = {
+  simulasi: [
+    { sel: "#simCtl", pose: "mikir", text: "Ubah angka indikator di sini, misalnya naikkan sanitasi ke 83%, lalu lihat indeks barunya." },
+    { sel: "#simRes", pose: "yakin", text: "Ini perbandingan sebelum dan sesudah. Ingat, ini hitungan indeks, bukan ramalan hasil program." },
+    { sel: "#simSama", pose: "jempol", text: "Wilayah yang mirip tetapi lebih baik di bidang ini. Tanyakan ke dinasnya program apa yang dipakai." },
+  ],
   beranda: [
     { sel: "#heroSearch", pose: "sapa", text: "Ketik nama provinsi atau kab/kotamu di sini, nanti langsung aku tunjukkan di peta." },
     { sel: "#kabarList", pose: "mikir", text: "Ini temuan penting dari data BPS. Klik untuk membaca lengkapnya." },
@@ -1100,21 +1330,56 @@ const MASKOT_TOUR = {
     { sel: "#docData", pose: "jempol", text: "Datanya bisa diunduh dalam CSV, jadi bisa kamu cek sendiri." },
   ],
 };
-function maskotFind(q) {
-  const [name, provPart = ""] = q.toLowerCase().replace(/\s+/g, " ").split(",").map((t) => t.trim());
+/** Cari wilayah dari teks. Mengembalikan daftar kecocokan; lebih dari satu berarti ambigu (mis. "Kupang"). */
+function placeMatches(q) {
+  const norm = (t) => t.toLowerCase().replace(/\s+/g, " ").trim().replace(/^kabupaten /, "kab. ");
+  const [name, provPart = ""] = String(q).split(",").map(norm);
+  if (!name) return [];
+  const typed = /^(kab\.|kota) /.test(name), bare = (t) => t.replace(/^(kab\.|kota) /, "");
   const inProv = (k) => !provPart || S.byKode[k.prov].nama.toLowerCase() === provPart;
-  const prov = !provPart && S.rows.find((r) => r.nama.toLowerCase() === name);
-  const kabExact = !prov && S.kabRows.find((k) => k.nama.toLowerCase() === name && inProv(k));
-  const provLoose = !prov && !kabExact && !provPart && S.rows.find((r) => r.nama.toLowerCase().includes(name));
-  const kab = kabExact || (!prov && !provLoose && S.kabRows.find((k) => k.nama.toLowerCase().includes(name) && inProv(k)));
-  if (!prov && !kab && !provLoose) return false;
+  const prov = (r) => ({ type: "prov", item: r, label: r.nama + " (provinsi)" });
+  const kab = (k) => ({ type: "kab", item: k, label: `${k.nama}, ${S.byKode[k.prov].nama}` });
+  const exact = [
+    ...(provPart ? [] : S.rows.filter((r) => r.nama.toLowerCase() === name).map(prov)),
+    ...S.kabRows.filter((k) => inProv(k) && (typed ? k.nama.toLowerCase() === name : bare(k.nama.toLowerCase()) === name)).map(kab),
+  ];
+  if (exact.length) return exact;
+  const part = bare(name);
+  return [
+    ...(provPart ? [] : S.rows.filter((r) => r.nama.toLowerCase().includes(part)).map(prov)),
+    ...S.kabRows.filter((k) => inProv(k) && k.nama.toLowerCase().includes(part)).map(kab),
+  ].slice(0, 8);
+}
+function openMatch(m, point = true) {
   if (current !== "dashboard") show("dashboard", true);
-  if (kab) {
+  if (m.type === "kab") {
     if (S.level !== "kab") setLevel("kab");
-    const go = () => (MAP.kabState === "ready" ? selectKab(kab.id, true, true) : setTimeout(go, 150));
+    const go = () => (MAP.kabState === "ready" ? selectKab(m.item.id, true, point) : setTimeout(go, 150));
     go();
-  } else select((prov || provLoose).kode, true);
+  } else select(m.item.kode, point);
+}
+function maskotFind(q) {
+  const m = placeMatches(q);
+  if (!m.length) return false;
+  if (m.length > 1) {
+    maskot.say(`Ada ${m.length} yang cocok: ${m.slice(0, 4).map((x) => x.label).join("; ")}. Tulis lebih lengkap ya, misalnya "${m[0].label}".`, "mikir", { stay: true });
+    return true;
+  }
+  openMatch(m[0]);
   return true;
+}
+/** Dari tombol "Buka peta interaktif" di Beranda: mulai dari tampilan nasional, tanpa sisa pilihan sebelumnya. */
+function bukaPetaBaru() {
+  S.pulau = "Semua"; S.selKab = null; S.lensa = B.lens || "indeks";
+  $("#fPulau").value = "Semua"; $("#fPulau2").value = "Semua";
+  $("#heroQ").value = ""; $("#heroMsg").textContent = "";
+  if (S.level !== "prov") setLevel("prov"); else resetZoom();
+  renderLens();
+}
+function setAiTab(tab) {
+  S.aiTab = tab;
+  $$("#aiTabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.aitab === tab));
+  $$("#view-asisten .ai-pane").forEach((p) => (p.hidden = p.dataset.pane !== tab));
 }
 function renderCurrent() {
   if (current === "beranda") renderBeranda();
@@ -1122,7 +1387,9 @@ function renderCurrent() {
   if (current === "detail") renderDetail();
   if (current === "ranking") renderRanking();
   if (current === "solusi") renderSolusi();
+  if (current === "simulasi") renderSimulasi();
   if (current === "metodologi") renderDoc();
+  syncWeightsUI();
 }
 function fillSelects() {
   const pulau = ["Semua", ...Object.keys(PULAU)].map((k) => `<option value="${esc(k)}">${k === "Semua" ? "Semua wilayah" : esc(k)}</option>`).join("");
@@ -1131,6 +1398,8 @@ function fillSelects() {
   for (const id of ["#fSolProv", "#fDetProv"]) $(id).innerHTML = provOpts;
   $("#fRankProv").innerHTML = `<option value="ALL">Semua provinsi</option>` + provOpts;
   $("#aiProv").insertAdjacentHTML("beforeend", provOpts);
+  $("#kzProv").insertAdjacentHTML("beforeend", provOpts);
+  $("#fSimProv").innerHTML = provOpts;
   $("#lpProv").insertAdjacentHTML("beforeend", provOpts);
 }
 function setPulau(v) { S.pulau = v; $("#fPulau").value = v; $("#fPulau2").value = v; renderCurrent(); }
@@ -1142,13 +1411,20 @@ function bindUI() {
   document.addEventListener("click", (e) => {
     const t = e.target;
     const nav = t.closest("[data-view]");
-    if (nav) { show(nav.dataset.view); return; }
+    if (nav) { if (t.closest("[data-fresh]")) bukaPetaBaru(); show(nav.dataset.view); return; }
     const lens = t.closest("[data-lens]");
-    if (lens) { S.lensa = lens.dataset.lens; renderLens(); paintMap(); return; }
+    if (lens) {
+      if (lens.getAttribute("aria-disabled") === "true") { $("#levelNote").textContent = "Kesehatan: data hanya ada per provinsi."; return; }
+      S.lensa = lens.dataset.lens; renderLens(); paintMap(); return;
+    }
+    const sb2 = t.closest("[data-src]");
+    if (sb2) { sb2.closest("li")?.classList.toggle("show-src"); return; }
+    const at = t.closest("[data-aitab]");
+    if (at) { setAiTab(at.dataset.aitab); return; }
     const lv = t.closest("[data-level]");
     if (lv) { setLevel(lv.dataset.level); return; }
     const rk = t.closest("[data-rank]");
-    if (rk) { S.rankMode = rk.dataset.rank; renderRanking(); return; }
+    if (rk) { S.rankMode = rk.dataset.rank; renderRanking(); syncWeightsUI(); return; }
     const ins = t.closest("[data-ins]");
     if (ins) { S.insTab = ins.dataset.ins; renderInsights(); return; }
     const sol = t.closest("[data-sol]");
@@ -1168,7 +1444,7 @@ function bindUI() {
     if (t.closest("[data-back-prov]")) { S.selKab = null; renderCurrent(); paintMap(); return; }
     const pr = t.closest("[data-kode]");
     if (pr && !pr.closest("svg")) {
-      S.sel = pr.dataset.kode; S.selKab = null; S.solDim = null;
+      S.sel = pr.dataset.kode; S.selKab = null; S.solDim = null; S.touched = true;
       if (current === "ranking") show("detail"); else renderCurrent();
       return;
     }
@@ -1177,7 +1453,7 @@ function bindUI() {
       const k = kabById(kb.dataset.kab);
       if (!k) return;
       if (current === "dashboard") return selectKab(k.id);
-      S.sel = k.prov; S.selKab = k.id; S.solDim = null;
+      S.sel = k.prov; S.selKab = k.id; S.solDim = null; S.touched = true;
       if (current === "ranking") show("detail"); else renderCurrent();
     }
   });
@@ -1190,8 +1466,8 @@ function bindUI() {
   $("#fRankProv").onchange = (e) => { S.rankProv = e.target.value; renderRanking(); };
   let qT;
   $("#rankSearch").oninput = (e) => { clearTimeout(qT); qT = setTimeout(() => { S.rankQuery = e.target.value; renderRanking(); }, 120); };
-  $("#fSolProv").onchange = (e) => { S.sel = e.target.value; S.selKab = null; S.solDim = null; renderSolusi(); };
-  $("#fDetProv").onchange = (e) => { S.sel = e.target.value; S.selKab = null; S.solDim = null; renderDetail(); };
+  $("#fSolProv").onchange = (e) => { S.touched = true; S.sel = e.target.value; S.selKab = null; S.solDim = null; renderSolusi(); };
+  $("#fDetProv").onchange = (e) => { S.touched = true; S.sel = e.target.value; S.selKab = null; S.solDim = null; renderDetail(); };
   $("#menuBtn").onclick = () => { const o = $("#nav").classList.toggle("open"); $("#menuBtn").setAttribute("aria-expanded", o); };
   $("#openBobot").onclick = () => toggleBobot();
   $("#closeBobot").onclick = () => toggleBobot(false);
@@ -1199,7 +1475,7 @@ function bindUI() {
   $("#weights").addEventListener("input", (e) => {
     const k = e.target.dataset.w;
     if (!k) return;
-    S.weights[k] = Number(e.target.value);
+    setWeight(k, Number(e.target.value));
     updateWeightOutputs();
     cancelAnimationFrame(wRaf);
     wRaf = requestAnimationFrame(() => {
@@ -1222,10 +1498,13 @@ async function init() {
     $("#main").insertAdjacentHTML("afterbegin", `<div class="alert err" style="margin:20px">Data tidak bisa dimuat. Buka website lewat server, bukan file langsung.</div>`);
     throw e;
   }
+  for (const k of S.kab.kabkota) if (k.jenis === "kabupaten" && !k.nama.startsWith("Kab. ")) k.nama = "Kab. " + k.nama;
   recompute();
   S.sel = S.rows[0].kode;
   fillSelects(); bindUI(); renderLens(); renderWeights();
-  initAsisten(); initLapor();
+  initAsisten(); initLapor(); initSimulasi(); initKelayakan();
+  let scT;
+  addEventListener("scroll", () => { const m = $("#maskot"); m.classList.add("scrolling"); clearTimeout(scT); scT = setTimeout(() => m.classList.remove("scrolling"), 700); }, { passive: true });
   maskot.init({
     places: [...S.rows.map((r) => r.nama), ...S.kabRows.map((k) => `${k.nama}, ${S.byKode[k.prov].nama}`)],
     find: maskotFind,

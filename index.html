@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SIGAP · Prioritas Kesejahteraan Indonesia</title>
-<meta name="claude:search" content="Dashboard satu layar prioritas kesejahteraan 38 provinsi dan 514 kabupaten/kota Indonesia dari data BPS 2026. Peta besar di tengah dengan kartu ringkas di kiri-kanan; detail wilayah, ranking, insight, solusi program pemerintah, asisten AI Gemini melalui KoboiLLM, dan lapor warga. Gaya portal big data kota, nuansa hijau alam.">
+<meta name="claude:search" content="Dashboard satu layar prioritas kesejahteraan 38 provinsi dan 514 kabupaten/kota Indonesia dari data BPS 2026. Peta besar di tengah dengan kartu ringkas di kiri-kanan; detail wilayah, ranking, insight, solusi program pemerintah, simulasi, wilayah serupa, asisten AI Gemini, cek kelayakan bantuan, dan lapor warga. Gaya portal big data kota, nuansa hijau alam.">
 <meta name="description" content="Dashboard prioritas kesejahteraan multidimensi 38 provinsi dan 514 kabupaten/kota Indonesia dari data resmi BPS 2026, lengkap dengan solusi, asisten AI, dan lapor warga.">
 <meta name="theme-color" content="#1B3A28">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,15 +25,16 @@
     <button type="button" data-view="dashboard"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z"/><path d="M9 4v13M15 6.5v13"/></svg><span>Peta</span></button>
     <button type="button" data-view="detail"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.2-4.2M8.5 11h5M11 8.5v5"/></svg><span>Detail</span></button>
     <button type="button" data-view="ranking"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V13M12 20V5M19 20v-9"/></svg><span>Ranking</span></button>
+    <button type="button" data-view="simulasi"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span>Simulasi</span></button>
     <button type="button" data-view="solusi"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/></svg><span>Solusi</span></button>
     <button type="button" data-view="asisten" class="nav-ai"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6Z"/><path d="M18.5 15l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7Z"/></svg><span>Asisten AI</span></button>
     <button type="button" data-view="lapor"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10H4Z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg><span>Lapor</span></button>
-    <button type="button" data-view="metodologi"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg><span>Tentang Data</span></button>
+    <button type="button" data-view="metodologi"><svg class="ni" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg><span>Data</span></button>
   </nav>
   <div class="top-tools">
     <button class="icon-btn mk-toggle" type="button" id="mkToggle" aria-pressed="true" aria-label="Matikan maskot" title="Matikan maskot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 7 0 0 1 16 0v2a8 7 0 0 1-16 0Z"/><circle cx="9" cy="11" r="1" fill="currentColor"/><circle cx="15" cy="11" r="1" fill="currentColor"/><path d="M9.5 15c1.5 1 3.5 1 5 0"/><path class="mk-slash" d="M3 3l18 18"/></svg></button>
-    <button class="icon-btn" type="button" id="openBobot" aria-label="Atur bobot indeks" aria-expanded="false" aria-controls="bobot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
-    <button class="icon-btn" type="button" data-view="lapor" aria-label="Suara warga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg><span class="dot" id="suaraBadge" hidden>0</span></button>
+    <button class="icon-btn" type="button" id="openBobot" aria-label="Atur bobot indeks" title="Atur bobot indeks" aria-expanded="false" aria-controls="bobot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+    <button class="icon-btn" type="button" data-view="lapor" aria-label="Suara warga" title="Suara warga: laporan dari warga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span class="dot" id="suaraBadge" hidden>0</span></button>
     <button class="icon-btn menu-btn" type="button" id="menuBtn" aria-label="Buka menu" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
 </header>
@@ -46,7 +47,6 @@
       <img class="hero-foto" src="assets/foto/jatiluwih.webp" srcset="assets/foto/jatiluwih-960.webp 960w, assets/foto/jatiluwih.webp 1920w" sizes="100vw" alt="Sawah terasering Jatiluwih, Tabanan, Bali" width="1920" height="1152" fetchpriority="high" decoding="async">
       <div class="hero-shade" aria-hidden="true"></div>
       <img class="hero-mk mk-sapa" src="assets/maskot/sapa.webp" alt="" width="273" height="300">
-      <img class="hero-mk mk-bendera" src="assets/maskot/bendera.webp" alt="" width="220" height="300" loading="lazy">
       <p class="hero-kredit">Foto: Jatiluwih, Tabanan, Bali · Jorge Franganillo, <a href="https://commons.wikimedia.org/wiki/File:Bali-_Jatiluwih_rice_terraces_-_50281829296.jpg" target="_blank" rel="noopener">CC BY 2.0</a></p>
 
       <div class="hero-copy">
@@ -65,7 +65,7 @@
       <!-- Kabar data -->
       <div class="kabar">
         <div class="kabar-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><b>Kabar Data</b></div>
-        <div class="kabar-list" id="kabarList"></div>
+        <div class="kabar-list" id="kabarList"><div class="skel skel-kabar"></div><div class="skel skel-kabar"></div><div class="skel skel-kabar"></div></div>
         <div class="kabar-nav"><button type="button" class="round-btn" id="kabarPrev" aria-label="Kabar sebelumnya">‹</button><button type="button" class="round-btn" id="kabarNext" aria-label="Kabar berikutnya">›</button></div>
       </div>
 
@@ -81,7 +81,7 @@
       </div>
       <div class="carousel">
         <button type="button" class="car-btn prev" id="carPrev" aria-label="Geser ke kiri">‹</button>
-        <div class="car-track" id="carTrack"></div>
+        <div class="car-track" id="carTrack"><div class="skel skel-card"></div><div class="skel skel-card"></div><div class="skel skel-card"></div></div>
         <button type="button" class="car-btn next" id="carNext" aria-label="Geser ke kanan">›</button>
       </div>
       <div class="l-more"><button type="button" class="pill-btn" data-view="ranking">Lihat semua peringkat ›</button></div>
@@ -105,7 +105,7 @@
           <div class="sekilas-side"><h3>Paling perlu perhatian</h3><ol class="sekilas-list" id="sekilasList"></ol></div>
           <div class="sekilas-foot">
             <span class="muted" id="sekilasNote"></span>
-            <button type="button" class="btn" data-view="dashboard">Buka peta interaktif ›</button>
+            <button type="button" class="btn" data-view="dashboard" data-fresh>Buka peta interaktif ›</button>
           </div>
         </div>
       </div>
@@ -127,7 +127,7 @@
       <div class="l-penutup-isi">
         <h2>Data untuk Indonesia yang lebih sejahtera</h2>
         <p>Lihat wilayahmu di peta, bandingkan dengan provinsi lain, lalu temukan program bantuan resminya.</p>
-        <div class="l-penutup-cta"><button type="button" class="btn" data-view="dashboard">Buka peta interaktif ›</button><button type="button" class="btn ghost-light" data-view="lapor">Lapor masalah di daerahmu</button></div>
+        <div class="l-penutup-cta"><button type="button" class="btn" data-view="dashboard" data-fresh>Buka peta interaktif ›</button><button type="button" class="btn ghost-light" data-view="lapor">Lapor masalah di daerahmu</button></div>
       </div>
     </div>
   </section>
@@ -147,7 +147,7 @@
       </div>
       <div class="lens" role="group" aria-label="Warnai peta menurut" id="lens"></div>
       <div class="map-wrap" id="mapWrap">
-        <div class="map-loading" id="mapLoading">Memuat peta…</div>
+        <div class="map-loading" id="mapLoading" role="status"><div class="skel skel-map"></div><span>Memuat peta…</span></div>
         <div class="tooltip" id="mapTip" role="status"></div>
       </div>
       <div class="map-foot">
@@ -226,6 +226,21 @@
     </article>
   </section>
 
+  <!-- ================= SIMULASI ================= -->
+  <section class="view screen" id="view-simulasi" aria-labelledby="t-sim">
+    <div class="page-bar">
+      <h1 id="t-sim">Simulasi: bagaimana jika&hellip;</h1>
+      <div class="tools">
+        <label class="sr-only" for="fSimProv">Pilih provinsi</label><select class="filter-pill" id="fSimProv"></select>
+        <label class="sr-only" for="fSimKab">Pilih kab/kota</label><select class="filter-pill" id="fSimKab"></select>
+      </div>
+      <p>Ubah angka indikator satu wilayah, lalu lihat indeks dan peringkatnya dihitung ulang dengan rumus SIGAP. Wilayah lain dianggap tidak berubah.</p>
+    </div>
+    <article class="card scroll-y" id="simCtl"></article>
+    <article class="card scroll-y" id="simRes"></article>
+    <article class="card scroll-y" id="simSama"></article>
+  </section>
+
   <!-- ================= SOLUSI ================= -->
   <section class="view screen" id="view-solusi" aria-labelledby="t-sol">
     <div class="page-bar">
@@ -253,7 +268,12 @@
         <span class="badge">Gemini</span>
       </div>
       <p>Ceritakan situasimu dengan nyaman. Asisten membantu menemukan layanan resmi dan langkah awal yang relevan.</p>
+      <div class="tabs" role="tablist" id="aiTabs" aria-label="Pilih cara mencari bantuan">
+        <button class="tab" role="tab" type="button" data-aitab="cerita" aria-selected="true">Ceritakan kondisimu (AI)</button>
+        <button class="tab" role="tab" type="button" data-aitab="layak" aria-selected="false">Cek kelayakan (tanpa AI)</button>
+      </div>
     </div>
+    <div class="ai-pane" data-pane="cerita">
     <article class="card scroll-y ai-form-card">
       <div class="ai-card-title"><span class="ai-step">01</span><div><h2>Ceritakan kebutuhanmu</h2><p>Semakin jelas ceritanya, semakin relevan saran yang bisa diberikan.</p></div></div>
       <form id="aiForm" novalidate>
@@ -261,6 +281,7 @@
         <div class="field">
           <label for="aiText">Apa yang sedang kamu hadapi?</label>
           <textarea class="input" id="aiText" maxlength="800" placeholder="Contoh: Saya lulusan SMK, sudah 6 bulan menganggur, ingin ikut pelatihan kerja gratis."></textarea>
+          <p class="field-err" id="aiErr" role="alert" hidden></p>
           <div class="field-foot"><span class="hint">Jangan tulis NIK, nomor HP, atau alamat lengkap.</span><span class="count"><span id="aiCount">0</span>/800</span></div>
         </div>
         <div class="ai-suggestions"><span class="ai-suggestions-label">Pilih contoh untuk mulai</span><div class="chips-row" aria-label="Contoh pertanyaan">
@@ -274,18 +295,36 @@
       </form>
     </article>
     <article class="card scroll-y ai-result-card" aria-live="polite">
-      <div class="ai-card-title"><span class="ai-step">02</span><div><h2>Rekomendasi untukmu</h2><p>Program dan kontak resmi yang bisa kamu cek.</p></div><span class="ai-provider">KoboiLLM · Gemini</span></div>
+      <div class="ai-card-title"><span class="ai-step">02</span><div><h2>Rekomendasi untukmu</h2><p>Program dan kontak resmi yang bisa kamu cek.</p></div><span class="ai-provider">Didukung Gemini</span></div>
       <div id="aiOut">
         <div class="ai-empty"><span class="ai-empty-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5 28 17l12 4-12 4-4 12-4-12-12-4 12-4 4-12Z"/><path d="m38 31 2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></svg></span><h3>Saran bantuan akan muncul di sini</h3><p>Tulis ceritamu, lalu pilih <b>Cari bantuan</b>. Kami akan mencocokkan kebutuhanmu dengan layanan resmi.</p></div>
         <div class="ai-disclaimer"><b>Perlu diingat</b><span>Jawaban AI bisa keliru. Pastikan kembali syarat dan informasi terbaru di situs resmi. Untuk keadaan darurat, segera hubungi <b>112</b>.</span></div>
       </div>
     </article>
+    </div>
+    <div class="ai-pane" data-pane="layak" hidden>
+    <article class="card scroll-y ai-form-card">
+      <div class="ai-card-title"><span class="ai-step">01</span><div><h2>Jawab 6 pertanyaan singkat</h2><p>Tanpa NIK, tanpa nomor HP. Jawabanmu dihitung di browser ini dan tidak dikirim ke mana pun.</p></div></div>
+      <form id="kzForm" novalidate>
+        <div id="kzFields"></div>
+        <div class="field"><label for="kzProv">Provinsi (opsional, untuk link dinas daerah)</label><select class="input" id="kzProv"><option value="">Tidak disebutkan</option></select></div>
+        <button class="btn ai-submit" type="submit"><span>Lihat program yang mungkin cocok</span></button>
+      </form>
+    </article>
+    <article class="card scroll-y ai-result-card" aria-live="polite">
+      <div class="ai-card-title"><span class="ai-step">02</span><div><h2>Program yang mungkin cocok</h2><p>Dari direktori layanan resmi yang dicek manual.</p></div></div>
+      <div id="kzOut">
+        <div class="ai-empty"><h3>Hasilnya muncul di sini</h3><p>Jawab pertanyaan di kiri. Kamu akan mendapat daftar program, dokumen yang biasanya perlu disiapkan, dan link resmi.</p></div>
+        <div class="ai-disclaimer"><b>Perlu diingat</b><span>Ini penunjuk arah awal, bukan keputusan kelayakan. Penentu resminya adalah instansi pengelola program. Syarat selalu cek di situs resmi.</span></div>
+      </div>
+    </article>
+    </div>
   </section>
 
   <!-- ================= LAPOR ================= -->
   <section class="view screen" id="view-lapor" aria-labelledby="t-lapor">
     <div class="page-bar">
-      <h1 id="t-lapor">Lapor Warga <span class="badge">Anonim</span></h1>
+      <h1 id="t-lapor">Lapor Warga <span class="badge badge-info">Anonim</span></h1>
       <p>Ceritakan masalah kesejahteraan di daerahmu. AI menyaring spam dan menyamarkan data pribadi. Laporan tidak otomatis diteruskan ke pemerintah.</p>
     </div>
     <article class="card scroll-y">
@@ -347,7 +386,10 @@
         <ul>
           <li>Skor bersifat relatif antarwilayah, bukan ukuran absolut.</li>
           <li>Indeks kab/kota memakai indikator berbeda (tanpa kesehatan), jadi tidak bisa dibandingkan langsung dengan indeks provinsi.</li>
-          <li>Indikator kerja hanya menggambarkan penduduk miskin usia 15+.</li>
+          <li>Indikator kerja hanya menggambarkan penduduk miskin usia 15+. Provinsi hanya memakai satu indikator kerja (sektor formal), jadi bidang ini lebih kasar dibanding bidang lain. Indikator Sakernas seperti pengangguran terbuka belum dimasukkan.</li>
+          <li>Min-maks sensitif terhadap nilai ekstrem: Papua Pegunungan dan Papua Tengah membuat provinsi lain terkumpul di rentang skor yang lebih sempit.</li>
+          <li>Batas kategori provinsi memakai peringkat, jadi selisih tipis di batas (misalnya 36,4 dan 35,9) bisa jatuh ke kategori berbeda.</li>
+          <li>Simulasi &quot;bagaimana jika&quot; hanya menghitung ulang indeks dengan rumus ini. Itu bukan prediksi hasil sebuah program. Wilayah serupa dipilih dari kemiripan skor, bukan bukti bahwa program yang sama akan berhasil.</li>
           <li>Rumah layak huni DKI Jakarta dan Bangka Belitung rendah karena banyak atap asbes (Statistik Perumahan 2026, Tabel 2.7).</li>
         </ul>
       </div>
@@ -357,8 +399,9 @@
           <tbody>
             <tr><td>Kode website &amp; API</td><td>Claude (Claude Code)</td><td>Membantu menulis kode dan menyalin angka dari PDF BPS</td><td>Angka dicek ulang ke tabel PDF</td></tr>
             <tr><td>Direktori layanan</td><td>Claude</td><td>Membantu mencari link resmi</td><td>Tiap link dibuka manual</td></tr>
-            <tr><td>Asisten Solusi Warga</td><td>Gemini melalui KoboiLLM</td><td>Memilih layanan dari direktori</td><td>Link dari direktori, bukan buatan AI</td></tr>
-            <tr><td>Lapor Warga</td><td>Gemini melalui KoboiLLM</td><td>Menyaring spam, menyamarkan data pribadi</td><td>Moderasi manual sebelum tampil</td></tr>
+            <tr><td>Asisten Solusi Warga</td><td>Gemini (Google)</td><td>Memilih layanan dari direktori</td><td>Link dari direktori, bukan buatan AI</td></tr>
+            <tr><td>Lapor Warga</td><td>Gemini (Google)</td><td>Menyaring spam, menyamarkan data pribadi</td><td>Moderasi manual sebelum tampil</td></tr>
+            <tr><td>Simulasi, wilayah serupa, cek kelayakan</td><td>Tanpa AI</td><td>Tidak ada. Dihitung dengan kode dari data BPS dan direktori layanan</td><td>Diuji otomatis (<code>npm test</code>); hasil bukan prediksi dan bukan keputusan kelayakan resmi</td></tr>
             <tr><td>Maskot komodo</td><td>AI pembuat gambar</td><td>Membuat gambar maskot dari ide dan arahan tim</td><td>Dipilih tim; tiap pose dipotong dan dirapikan, ilustrasi bukan data</td></tr>
             <tr><td>Potong pose &amp; animasi maskot</td><td>Claude (Claude Code)</td><td>Membantu menulis skrip pemotong gambar dan kode animasi</td><td>Hasil tiap pose dicek tim</td></tr>
           </tbody>
@@ -404,7 +447,7 @@
 </div>
 
 <footer class="foot">
-  <span>Data: BPS 2025–2026</span>
+  <span>Data: BPS 2026</span>
   <span>Darurat? Hubungi <b>112</b></span>
   <span>AI &amp; Coding Dashboard Challenge 2026</span>
 </footer>
