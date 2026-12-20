@@ -1790,6 +1790,11 @@ function bindUI() {
   $("#fSolProv").onchange = (e) => { S.touched = true; S.sel = e.target.value; S.selKab = null; S.solDim = null; renderSolusi(); };
   $("#fDetProv").onchange = (e) => { S.touched = true; S.sel = e.target.value; S.selKab = null; S.solDim = null; renderDetail(); };
   $("#menuBtn").onclick = () => { const o = $("#nav").classList.toggle("open"); $("#menuBtn").setAttribute("aria-expanded", o); };
+  // menu HP: tutup saat ketuk di luar, tekan Esc, atau mulai menggulir
+  const closeMenu = () => { if (!$("#nav").classList.contains("open")) return; $("#nav").classList.remove("open"); $("#menuBtn").setAttribute("aria-expanded", "false"); };
+  document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#nav, #menuBtn")) closeMenu(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+  addEventListener("scroll", closeMenu, { passive: true });
   $("#openBobot").onclick = () => toggleBobot();
   $("#closeBobot").onclick = () => toggleBobot(false);
   let wRaf = 0;
