@@ -192,7 +192,7 @@ async function loadKabMap() {
     MAP.kabState = "ready";
     $("#levelNote").textContent = "";
     paintMap();
-    if (S.level === "kab" && S.sel) zoomFocus();
+    if (S.level === "kab" && S.sel && S.touched) zoomFocus(); // zoom hanya kalau pengguna sudah memilih wilayah
   } catch (e) {
     MAP.kabState = "none";
     $("#levelNote").textContent = "Peta kab/kota gagal dimuat.";
@@ -204,7 +204,7 @@ function setLevel(level) {
   $$("#levelSeg button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.level === level));
   if (level === "kab" && S.lensa === "kesehatan") S.lensa = "indeks";
   renderLens();
-  if (level === "kab") { loadKabMap(); if (MAP.kabState === "ready" && S.sel) zoomFocus(); }
+  if (level === "kab") { loadKabMap(); if (MAP.kabState === "ready" && S.sel && S.touched) zoomFocus(); }
   else { S.selKab = null; resetZoom(); renderDashboard(); }
   paintMap();
   if (typeof syncWeightsUI === "function") syncWeightsUI();
