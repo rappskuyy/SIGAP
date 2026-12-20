@@ -27,7 +27,7 @@
   --gap: 14px;
 }
 * { box-sizing: border-box; min-width: 0; }
-html, body { margin: 0; height: 100%; }
+html, body { margin: 0; min-height: 100%; } /* min-height: navbar sticky tetap menempel sampai bawah halaman */
 body {
   font-family: var(--font-sans); font-size: 13px; line-height: 1.45; color: var(--text-body);
   background: radial-gradient(1200px 600px at 50% 45%, #FFFFFF 0%, rgba(255,255,255,0) 70%), linear-gradient(180deg, #E6F1E1 0%, #EEF3EB 100%);
