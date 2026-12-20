@@ -1,7 +1,7 @@
 // GET /api/status
 // Cek kesehatan fitur server tanpa membuka rahasia: env mana yang terbaca (ya/tidak), ID model,
 // hasil satu panggilan AI kecil, dan koneksi Supabase. Hasil disimpan 60 detik supaya tidak boros kuota.
-import { askJSON, AIError, MODEL } from "../lib/ai.js";
+import { askJSON, AIError, MODEL, modelDipakai, daftarModel } from "../lib/ai.js";
 import { send } from "../lib/util.js";
 
 let cache = null, cacheAt = 0;
@@ -40,7 +40,7 @@ async function cekSupabase() {
 export default async function handler(req, res) {
   if (req.method !== "GET") return send(res, 405, { error: "Gunakan GET." });
   if (!cache || Date.now() - cacheAt > 60000) {
-    const [ai, supabase] = await Promise.all([cekAI(), cekSupabase()]);
+    const [ai, supabase, models] = await Promise.all([cekAI(), cekSupabase(), process.env.KOBOILLM_API_KEY ? daftarModel().catch(() => []) : []]);
     cache = {
       versi: (process.env.VERCEL_GIT_COMMIT_SHA || "lokal").slice(0, 7),
       env: {
@@ -49,7 +49,9 @@ export default async function handler(req, res) {
         SUPABASE_URL: Boolean(process.env.SUPABASE_URL),
         SUPABASE_SERVICE_ROLE_KEY: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
       },
-      model_dipakai: MODEL,
+      model_env: MODEL,
+      model_dipakai: modelDipakai(),
+      model_gemini_tersedia: models.filter((id) => /gemini/i.test(id)),
       ai,
       supabase,
     };

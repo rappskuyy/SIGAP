@@ -185,3 +185,19 @@ test("KoboiLLM: jawaban yang ditolak oleh filter konten tidak diproses", async (
     choices: [{ finish_reason: "content_filter", message: { content: null } }],
   })), (e) => e instanceof GErr && e.status === 422);
 });
+
+test("ai: ID model ditolak -> cari Gemini di /v1/models lalu ulangi", async () => {
+  process.env.KOBOILLM_API_KEY = process.env.KOBOILLM_API_KEY || "uji";
+  const { askJSON } = await import("../lib/ai.js");
+  const dipakai = [];
+  const fake = async (url, opt) => {
+    if (url.endsWith("/v1/models")) return new Response(JSON.stringify({ data: [{ id: "gpt-4o" }, { id: "gemini/gemini-2.5-flash" }] }), { status: 200 });
+    const body = JSON.parse(opt.body);
+    dipakai.push(body.model);
+    if (body.model !== "gemini/gemini-2.5-flash") return new Response(JSON.stringify({ error: { message: "Invalid model name passed in model=" + body.model } }), { status: 400 });
+    return new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: "{\"ok\":true}" } }] }), { status: 200 });
+  };
+  const out = await askJSON({ system: "s", user: "u", schema: { type: "object", properties: { ok: { type: "boolean" } } } }, fake);
+  assert.equal(out.ok, true);
+  assert.equal(dipakai.at(-1), "gemini/gemini-2.5-flash");
+});
