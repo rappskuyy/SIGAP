@@ -71,8 +71,8 @@ test("asisten: dinas tidak ada -> pakai portal pemprov", async () => {
   assert.equal(r.json.dinas[0].cadangan, true);
 });
 
-test("lapor: hanya cerita anonim dikirim ke Supabase dengan moderasi menunggu", async () => {
-  const fakeAI = async () => ({ valid: true, dimensi: "pendidikan", urgensi: "tinggi", ringkasan: "Atap sekolah rusak",
+test("lapor: lolos saringan -> anonim dan langsung disetujui otomatis", async () => {
+  const fakeAI = async () => ({ valid: true, sesuai: true, dimensi: "pendidikan", urgensi: "tinggi", ringkasan: "Atap sekolah rusak",
     cerita_anonim: "Atap SD di desa kami ambruk. Hubungi [disamarkan].", ada_data_pribadi: true, darurat: false });
   let request;
   const fakeFetch = async (url, opt) => { request = { url, opt }; return { ok: true, status: 201 }; };
@@ -82,7 +82,8 @@ test("lapor: hanya cerita anonim dikirim ke Supabase dengan moderasi menunggu", 
   assert.equal(request.url, "https://contoh.supabase.co/rest/v1/laporan_warga");
   assert.equal(request.opt.headers.apikey, "kunci-supabase-uji");
   const sent = JSON.parse(request.opt.body);
-  assert.equal(sent.moderasi, "menunggu");
+  assert.equal(sent.moderasi, "disetujui");
+  assert.equal(r.json.tampil, true);
   assert.equal(sent.sumber, "warga");
   assert.equal(sent.cerita_anonim.includes("08123456789"), false);
   assert.equal(JSON.stringify(sent).includes("08123456789"), false);
@@ -102,6 +103,25 @@ test("lapor: GET membaca ringkasan agregat dari RPC Supabase", async () => {
   assert.equal(request.url, "https://contoh.supabase.co/rest/v1/rpc/get_laporan_summary");
   assert.equal(request.opt.method, "POST");
   assert.deepEqual(r.json, summary);
+});
+
+test("lapor: tidak sesuai tema ditolak dan tidak disimpan", async () => {
+  let called = false;
+  const r = await call(lapor(async () => ({ valid: true, sesuai: false, dimensi: "lainnya", urgensi: "rendah", ringkasan: "Keluhan toko", cerita_anonim: "Toko itu pelayanannya jelek sekali menurut saya", ada_data_pribadi: false, darurat: false }),
+    async () => { called = true; }), { body: { provinsi: "DKI", cerita: "Toko itu pelayanannya jelek sekali menurut saya" } });
+  assert.equal(r.status, 422);
+  assert.equal(called, false);
+});
+
+test("lapor: sisa nomor HP lolos dari AI -> disimpan menunggu, tidak tampil", async () => {
+  let sent;
+  const r = await call(lapor(async () => ({ valid: true, sesuai: true, dimensi: "kerja", urgensi: "sedang", ringkasan: "Pabrik tutup",
+    cerita_anonim: "Pabrik tutup, hubungi 0812 3456 7890", ada_data_pribadi: true, darurat: false }),
+    async (url, opt) => { sent = JSON.parse(opt.body); return { ok: true }; }),
+    { body: { provinsi: "DKI", cerita: "Pabrik tutup, hubungi 0812 3456 7890" } });
+  assert.equal(r.status, 200);
+  assert.equal(sent.moderasi, "menunggu");
+  assert.equal(r.json.tampil, false);
 });
 
 test("lapor: spam ditolak dan tidak disimpan", async () => {

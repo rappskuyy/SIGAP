@@ -30,7 +30,7 @@ API key KoboiLLM **tidak boleh** ada di kode website: siapa pun bisa membukanya 
 1. Buat project di [supabase.com](https://supabase.com/) atau pilih project yang sudah ada.
 2. Buka **SQL Editor**, tempel seluruh isi `supabase/schema.sql`, lalu jalankan. Skrip membuat tabel `laporan_warga`, mengaktifkan Row Level Security tanpa akses publik, dan membuat fungsi RPC untuk ringkasan laporan.
 3. Dari **Project Settings > API**, salin **Project URL** dan **service_role key**. Service role key adalah rahasia server: jangan masukkan ke frontend, jangan commit ke Git, dan jangan bagikan.
-4. Di **Table Editor > laporan_warga**, moderator dapat mengubah kolom `moderasi`: `menunggu`, `disetujui`, atau `ditolak`. Hanya laporan berstatus `disetujui` yang menampilkan teks ringkasan; `menunggu` tetap dihitung sebagai laporan masuk, `ditolak` tidak dihitung.
+4. Moderasi berjalan otomatis: laporan yang lolos saringan AI (bukan spam dan sesuai tema kesejahteraan) langsung disimpan `disetujui` dan tampil. Laporan yang masih memuat nomor HP, NIK, atau email disimpan `menunggu` dan tidak tampil. Di **Table Editor > laporan_warga**, admin tetap bisa mengubah kolom `moderasi` ke `ditolak` untuk menyembunyikan laporan.
 
 Jika memasukkan data demo, set kolom `sumber` menjadi `contoh` agar website menandainya sebagai data contoh.
 

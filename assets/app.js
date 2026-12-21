@@ -891,9 +891,9 @@ async function loadSuara() {
     $("#suaraBadge").textContent = j.total; $("#suaraBadge").hidden = !j.total;
     const list = j.laporan_disetujui || [];
     box.innerHTML = `<p class="muted">${fmt(j.total, 0)} laporan masuk${j.total_data_contoh ? `, termasuk ${fmt(j.total_data_contoh, 0)} data contoh (bukan laporan asli)` : ""}.</p>` +
-      (list.length ? list.map((x) => `<div class="report"><div class="meta"><b>${esc(x.nama_provinsi)}</b>${x.kabkota ? ` · ${esc(x.kabkota)}` : ""} <span class="tag">${esc(x.dimensi)}</span><span class="tag ${x.urgensi === "tinggi" ? "warn" : ""}">urgensi ${esc(x.urgensi)}</span>${x.sumber === "contoh" ? '<span class="tag warn">data contoh</span>' : ""}</div>${esc(x.ringkasan)}</div>`).join("") : `<p class="muted">Belum ada laporan yang lolos moderasi.</p>`);
+      (list.length ? list.map((x) => `<div class="report"><div class="meta"><b>${esc(x.nama_provinsi)}</b>${x.kabkota ? ` · ${esc(x.kabkota)}` : ""} <span class="tag">${esc(x.dimensi)}</span><span class="tag ${x.urgensi === "tinggi" ? "warn" : ""}">urgensi ${esc(x.urgensi)}</span>${x.sumber === "contoh" ? '<span class="tag warn">data contoh</span>' : ""}</div>${esc(x.ringkasan)}</div>`).join("") : `<p class="muted">Belum ada laporan yang lolos penyaringan.</p>`);
   } catch (e) {
-    box.innerHTML = `<p class="muted">${e?.belumAktif ? "Suara Warga belum aktif. Laporan yang sudah lolos moderasi akan tampil di sini." : "Laporan warga belum bisa dimuat saat ini. Coba lagi nanti."}</p>`;
+    box.innerHTML = `<p class="muted">${e?.belumAktif ? "Suara Warga belum aktif. Laporan yang lolos penyaringan AI akan langsung tampil di sini." : "Laporan warga belum bisa dimuat saat ini. Coba lagi nanti."}</p>`;
   }
 }
 
