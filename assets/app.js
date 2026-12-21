@@ -58,11 +58,9 @@ function normWeights(w) {
   const t = DIMS.reduce((a, d) => a + (w[d.key] || 0), 0) || 1;
   return Object.fromEntries(DIMS.map((d) => [d.key, ((w[d.key] || 0) / t) * 100]));
 }
+// Bobot tetap sama rata (20% per dimensi), sesuai naskah KTI. Pengatur bobot sudah dihapus dari tampilan.
 function loadWeights() {
-  try {
-    const w = JSON.parse(localStorage.getItem("ppk-bobot"));
-    if (w && DIMS.every((d) => typeof w[d.key] === "number")) return normWeights(w);
-  } catch {}
+  try { localStorage.removeItem("ppk-bobot"); } catch {} // bersihkan bobot lama yang pernah disimpan pengunjung
   return Object.fromEntries(DIMS.map((d) => [d.key, 20]));
 }
 /** Geser satu bobot; bobot lain menyesuaikan sebanding supaya total selalu 100%. */
@@ -679,7 +677,7 @@ function renderInsights() {
   const d = insightData(), items = S.insTab === "insight" ? d.insight : d.rek;
   $$("#insTabs button").forEach((b) => b.setAttribute("aria-selected", b.dataset.ins === S.insTab));
   $("#insBody").innerHTML = items.map(([h, p], i) => `<div class="insight"><span class="k">${i + 1}</span><div><h3>${esc(h)}</h3><p>${esc(p)}</p></div></div>`).join("")
-    + (S.insTab === "rek" ? '<p class="muted">Rekomendasi disusun dari data di dashboard ini, bukan kebijakan resmi.</p>' : '<p class="muted">Dihitung otomatis dari data BPS, ikut berubah saat bobot diubah.</p>');
+    + (S.insTab === "rek" ? '<p class="muted">Rekomendasi disusun dari data di dashboard ini, bukan kebijakan resmi.</p>' : '<p class="muted">Dihitung otomatis dari data BPS.</p>');
 }
 
 // ======================================================================
@@ -903,6 +901,7 @@ async function loadSuara() {
 // BOBOT & TENTANG DATA
 // ======================================================================
 function renderWeights() {
+  if (!$("#weights")) return;
   $("#weights").innerHTML = DIMS.map((d) => `<div class="w-row" id="wr-${d.key}"><label for="w-${d.key}">${d.label}</label><input type="range" id="w-${d.key}" min="0" max="100" step="1" value="${Math.round(S.weights[d.key])}" data-w="${d.key}"><output id="o-${d.key}"></output></div>`).join("") + '<p class="muted" id="wNote" hidden>Bobot Kesehatan tidak dipakai di tingkat kab/kota (datanya tidak ada). Empat bidang lain dihitung proporsional.</p>';
   updateWeightOutputs(); syncWeightsUI();
 }
@@ -1551,7 +1550,7 @@ function buildWorkbook() {
     [`Diekspor ${today} dari dashboard. Sumber data: Badan Pusat Statistik (BPS).`],
     [],
     head(["Hal", "Keterangan"]),
-    ["Indeks prioritas", { v: "Skor 0–100. Makin tinggi = makin tertinggal (makin perlu diprioritaskan). Tiap indikator dinormalisasi 0–100 antarwilayah, dirata-rata per dimensi, lalu digabung dengan bobot di bawah.", s: ST.wrap }],
+    ["Indeks prioritas", { v: "Skor 0–100. Makin tinggi = makin tertinggal (makin perlu diprioritaskan). Tiap indikator dinormalisasi 0–100 antarwilayah, dirata-rata per dimensi, lalu digabung dengan bobot sama rata (20% per dimensi).", s: ST.wrap }],
     ["Bobot yang dipakai", DIMS.map((d) => `${d.label} ${Math.round((W[d.key] / tw) * 100)}%`).join(", ")],
     ["Kategori prioritas", { v: "Provinsi: peringkat 1–10 Sangat tinggi, 11–19 Tinggi, 20–29 Sedang, 30–38 Rendah. Kab/kota: kuartil peringkat (25% teratas = Sangat tinggi).", s: ST.wrap }],
     ["Kab/kota", { v: "Dimensi kesehatan tidak tersedia di tingkat kab/kota, jadi indeksnya memakai 4 dimensi.", s: ST.wrap }],
@@ -1613,7 +1612,6 @@ const MASKOT_TOUR = {
     { sel: "#levelSeg", pose: "sapa", text: "Mau lebih rinci? Pilih Kab/Kota untuk melihat 514 kab/kota." },
     { sel: "#lens", pose: "sapa", text: "Pilih dimensi di sini untuk melihat peta khusus ekonomi, pendidikan, kesehatan, rumah, atau kerja." },
     { sel: "#selCard", pose: "yakin", text: "Ringkasan wilayah yang kamu pilih ada di sini. Tekan Solusi untuk melihat program bantuannya." },
-    { sel: "#openBobot", pose: "mikir", text: "Bobot tiap dimensi bisa kamu atur sendiri lewat tombol ini." },
   ],
   detail: [
     { sel: "#fDetProv", pose: "sapa", text: "Ganti wilayah yang mau dilihat di sini." },
@@ -1716,10 +1714,7 @@ function fillSelects() {
   $("#lpProv").insertAdjacentHTML("beforeend", provOpts);
 }
 function setPulau(v) { S.pulau = v; $("#fPulau").value = v; $("#fPulau2").value = v; renderCurrent(); }
-function toggleBobot(force) {
-  const o = $("#bobot").classList.toggle("open", force);
-  $("#openBobot").setAttribute("aria-expanded", o);
-}
+function toggleBobot() {}
 function bindUI() {
   document.addEventListener("click", (e) => {
     const t = e.target;
@@ -1795,25 +1790,6 @@ function bindUI() {
   document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#nav, #menuBtn")) closeMenu(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
   addEventListener("scroll", closeMenu, { passive: true });
-  $("#openBobot").onclick = () => toggleBobot();
-  $("#closeBobot").onclick = () => toggleBobot(false);
-  let wRaf = 0;
-  $("#weights").addEventListener("input", (e) => {
-    const k = e.target.dataset.w;
-    if (!k) return;
-    setWeight(k, Number(e.target.value));
-    updateWeightOutputs();
-    cancelAnimationFrame(wRaf);
-    wRaf = requestAnimationFrame(() => {
-      try { localStorage.setItem("ppk-bobot", JSON.stringify(S.weights)); } catch {}
-      recompute(); renderCurrent();
-    });
-  });
-  $("#wReset").onclick = () => {
-    S.weights = Object.fromEntries(DIMS.map((d) => [d.key, 20]));
-    try { localStorage.removeItem("ppk-bobot"); } catch {}
-    recompute(); renderWeights(); renderCurrent();
-  };
   window.addEventListener("hashchange", () => show(location.hash.slice(1)));
 }
 

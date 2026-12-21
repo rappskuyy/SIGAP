@@ -35,7 +35,6 @@
   <div class="top-tools">
     <button class="sb-open" type="button" id="sbOpen" aria-label="Cari wilayah (Ctrl+K)" title="Cari wilayah"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Cari wilayah</span><kbd>Ctrl K</kbd></button>
     <button class="icon-btn mk-toggle" type="button" id="mkToggle" aria-pressed="true" aria-label="Matikan maskot" title="Matikan maskot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a8 7 0 0 1 16 0v2a8 7 0 0 1-16 0Z"/><circle cx="9" cy="11" r="1" fill="currentColor"/><circle cx="15" cy="11" r="1" fill="currentColor"/><path d="M9.5 15c1.5 1 3.5 1 5 0"/><path class="mk-slash" d="M3 3l18 18"/></svg></button>
-    <button class="icon-btn" type="button" id="openBobot" aria-label="Atur bobot indeks" title="Atur bobot indeks" aria-expanded="false" aria-controls="bobot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
     <button class="icon-btn suara-btn" type="button" data-view="lapor" aria-label="Suara warga" title="Suara warga: laporan dari warga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4Z"/><path d="M8 9.5h8M8 12.5h5"/></svg><span class="dot" id="suaraBadge" hidden>0</span></button>
     <button class="cta" type="button" data-view="asisten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6Z"/></svg><span>Asisten AI</span></button>
     <button class="icon-btn menu-btn" type="button" id="menuBtn" aria-label="Buka menu" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -382,7 +381,7 @@
         <ol class="steps big">
           <li><b>Normalisasi:</b> tiap indikator diubah ke skala 0–100 (min-max, antar-38 provinsi atau antar-514 kab/kota). Arah dibalik bila perlu, jadi <b>100 = paling tertinggal</b>.</li>
           <li><b>Skor dimensi</b> = rata-rata indikator dalam dimensi itu. Nilai NA dilewati.</li>
-          <li><b>Indeks</b> = rata-rata tertimbang skor dimensi. Bawaan sama rata; bisa diubah lewat tombol bobot di kanan atas.</li>
+          <li><b>Indeks</b> = rata-rata skor dimensi dengan bobot sama, masing-masing 20%.</li>
           <li><b>Kategori provinsi</b> menurut peringkat: 1–10 Sangat tinggi, 11–19 Tinggi, 20–29 Sedang, 30–38 Rendah. Kab/kota memakai kuartil.</li>
           <li><b>Solusi</b> diarahkan ke dimensi dengan skor tertinggi.</li>
         </ol>
@@ -433,13 +432,6 @@
     </article>
   </section>
 </main>
-
-<aside class="drawer card" id="bobot" aria-label="Bobot indeks">
-  <div class="card-h"><h2>Bobot Indeks</h2><span class="when" id="bobotBadge">Seimbang</span><button class="link" type="button" id="closeBobot">Tutup ✕</button></div>
-  <p class="muted" style="margin:0 0 8px">Geser untuk mengubah seberapa penting tiap dimensi. Peta dan ranking langsung berubah.</p>
-  <div id="weights"></div>
-  <button class="btn soft block" type="button" id="wReset">Kembalikan seimbang</button>
-</aside>
 
 <div class="maskot" id="maskot" data-state="hidden">
   <button class="maskot-btn" type="button" aria-label="Maskot pemandu: buka menu bantuan">
